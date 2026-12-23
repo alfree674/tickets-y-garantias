@@ -42,3 +42,25 @@ export async function prepararArchivo(f: File, uso: 'documento' | 'producto'): P
   if (!blob) throw new ArchivoNoValido(`No se ha podido preparar «${f.name}».`);
   return { ...base, tipo: 'image/jpeg', bytes: await blob.arrayBuffer() };
 }
+
+/** Imagen pequeña para verla sin conexión. De los documentos largos se queda con la parte de arriba. */
+export async function hacerMini(a: Archivo, uso: 'documento' | 'producto'): Promise<string | null> {
+  if (!a.tipo.startsWith('image/')) return null;
+  let mapa: ImageBitmap;
+  try {
+    mapa = await createImageBitmap(new Blob([a.bytes], { type: a.tipo }));
+  } catch {
+    return null;
+  }
+  const escala = Math.min(1, uso === 'producto' ? 520 / Math.max(mapa.width, mapa.height) : 280 / mapa.width);
+  const lienzo = document.createElement('canvas');
+  lienzo.width = Math.max(1, Math.round(mapa.width * escala));
+  lienzo.height = Math.max(1, Math.min(Math.round(mapa.height * escala), uso === 'producto' ? 520 : 400));
+  const ctx = lienzo.getContext('2d')!;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(mapa, 0, 0, mapa.width * escala, mapa.height * escala);
+  mapa.close();
+  return lienzo.toDataURL('image/jpeg', 0.7);
+}

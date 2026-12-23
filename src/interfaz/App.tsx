@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
-import type { Almacen } from '../datos/almacen';
+import type { Nube } from '../datos/drive/nube';
 import type { Compra } from '../datos/modelo';
 import { hoyLocal } from '../reglas/fechas';
 import { Ajustes } from './Ajustes';
+import { Conflicto } from './Conflicto';
 import { Ctx, type Contexto } from './contexto';
 import { Documento } from './Documento';
 import { Ficha } from './Ficha';
@@ -25,7 +26,13 @@ function useRuta(): string[] {
   return ruta;
 }
 
-export function App({ almacen }: { almacen: Almacen }) {
+export function App({ nube }: { nube: Nube }) {
+  const { almacen } = nube;
+  const [estado, setEstado] = useState(nube.estado);
+  useEffect(() => {
+    setEstado(nube.estado);
+    return nube.oir(() => setEstado(nube.estado));
+  }, [nube]);
   const ruta = useRuta();
   const [compras, setCompras] = useState<Compra[] | null>(null);
   const [error, setError] = useState('');
@@ -54,6 +61,11 @@ export function App({ almacen }: { almacen: Almacen }) {
     return () => document.removeEventListener('visibilitychange', f);
   }, [recargar]);
 
+  // La sincronización ha traído cambios.
+  useEffect(() => {
+    if (estado.version) void recargar();
+  }, [estado.version]);
+
   const avisar = useCallback((t: string) => {
     setAviso(t);
     clearTimeout(reloj.current);
@@ -63,6 +75,8 @@ export function App({ almacen }: { almacen: Almacen }) {
   const ctx: Contexto = useMemo(
     () => ({
       almacen,
+      nube,
+      estado,
       compras: compras ?? [],
       hoy,
       recargar,
@@ -79,7 +93,7 @@ export function App({ almacen }: { almacen: Almacen }) {
         }
       },
     }),
-    [almacen, compras, hoy, recargar, avisar],
+    [almacen, nube, estado, compras, hoy, recargar, avisar],
   );
 
   const [pagina, a, b, d] = ruta;
@@ -97,6 +111,7 @@ export function App({ almacen }: { almacen: Almacen }) {
   else if (!pagina) vista = <Inicio />;
   else if (pagina === 'nueva') vista = <Formulario key="nueva" />;
   else if (pagina === 'ajustes') vista = <Ajustes />;
+  else if (pagina === 'conflicto' && a) vista = <Conflicto key={a} id={a} />;
   else if (pagina === 'editar' && compra) vista = <Formulario key={compra.id} compra={compra} />;
   else if (pagina === 'producto' && compra && producto) vista = <Ficha key={producto.id} compra={compra} producto={producto} />;
   else if (pagina === 'documento' && compra && producto && ['ticket', 'garantia', 'montaje', 'uso'].includes(d)) vista = <Documento key={clave} compra={compra} producto={producto} tipo={d as never} />;

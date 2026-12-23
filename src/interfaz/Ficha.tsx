@@ -76,7 +76,7 @@ export function Ficha({ compra: c, producto: p }: { compra: Compra; producto: Pr
   return (
     <main class="ficha">
       <div class="imagen">
-        <Foto producto={p} alt={p.nombre} />
+        <Foto producto={p} alt={p.nombre} entera />
         <button type="button" class="atras" aria-label="Volver" onClick={() => volver()}><Flecha /></button>
         <div class={`plazo ${s.estado}`}><b>{fuerte}</b> {resto}</div>
       </div>

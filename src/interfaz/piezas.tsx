@@ -4,7 +4,7 @@ import { ArchivoNoValido, prepararArchivo } from '../datos/imagenes';
 import type { Archivo, Compra, Producto } from '../datos/modelo';
 import type { Fecha } from '../reglas/fechas';
 import { cuentaAtras, type Situacion } from '../reglas/plazos';
-import { useApp, useArchivo } from './contexto';
+import { useApp, useArchivo, useMini } from './contexto';
 
 export const Mas = () => (
   <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M11 2v18M2 11h18" /></svg>
@@ -13,18 +13,20 @@ export const Flecha = () => (
   <svg aria-hidden="true" width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 8H2M8.500 1.500L2 8l6.500 6.500" /></svg>
 );
 
-/** Foto del producto o, si no hay, su inicial en grande. */
-export function Foto({ producto, alt = '', nuevos }: { producto: Producto; alt?: string; nuevos?: Map<string, Archivo> }) {
-  const f = useArchivo(producto.foto, nuevos);
+/** Foto del producto o, si no hay, su inicial en grande. Con `entera`, cambia la miniatura por la foto en cuanto llega. */
+export function Foto({ producto, alt = '', nuevos, entera }: { producto: Producto; alt?: string; nuevos?: Map<string, Archivo>; entera?: boolean }) {
+  const mini = useMini(producto.foto, nuevos);
+  const { vista } = useArchivo(entera ? producto.foto : null, nuevos);
+  const url = vista?.url ?? mini?.url;
   if (!producto.foto) return <span class="inicial" aria-hidden="true">{producto.nombre.trim().charAt(0).toUpperCase() || '?'}</span>;
-  return f ? <img src={f.url} alt={alt} /> : null;
+  return url ? <img src={url} alt={alt} /> : null;
 }
 
 /** Miniatura de un documento: imagen o cartel de PDF. */
 export function Hoja({ id, nuevos }: { id: string; nuevos?: Map<string, Archivo> }) {
-  const f = useArchivo(id, nuevos);
-  if (!f) return <span class="hoja" />;
-  return f.tipo === 'application/pdf' ? <span class="hoja pdf">PDF</span> : <img class="hoja" src={f.url} alt="" />;
+  const f = useMini(id, nuevos);
+  if (!f || (!f.url && f.tipo !== 'application/pdf')) return <span class="hoja" />;
+  return f.tipo === 'application/pdf' ? <span class="hoja pdf">PDF</span> : <img class="hoja" src={f.url!} alt="" />;
 }
 
 /** Los dos trozos de la etiqueta: lo que queda y para qué. */
