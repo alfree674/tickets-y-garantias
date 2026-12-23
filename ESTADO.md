@@ -7,8 +7,8 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 | 1. Diseño | Hecha. Elegida la versión A, «Catálogo» |
 | 2. Base | Hecha el 23 dic 2026. Pendiente de que el dueño la pruebe en su móvil |
 | 3. Google Drive | Programada el 23 dic 2026 y probada contra un Drive simulado. **Falta probarla con Google de verdad**: el dueño tiene que crear el acceso con [esta guía](docs/google-cloud.md) |
-| 4. Lectura de tickets | Siguiente |
-| 5. Calendario y vigilancia de la ley | Pendiente |
+| 4. Lectura de tickets | Hecha el 23 dic 2026 con tickets inventados. **Falta probarla con tickets de verdad** |
+| 5. Calendario y vigilancia de la ley | Siguiente |
 | 6. Reclamaciones, reparaciones y extras | Pendiente |
 
 ## Qué hace ahora
@@ -20,6 +20,7 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 - Pantalla principal por urgencia, con buscador y filtros.
 - Marcar como en reparación, devuelto o vendido.
 - Funciona sin conexión, se puede instalar y avisa cuando hay versión nueva.
+- Lee el ticket desde la foto o el PDF: tienda, fecha, productos, precios, número de serie y plazo de devolución si lo pone. Enseña lo leído y solo usa lo que se marque.
 - Guarda en Google Drive: sube solo, funciona sin conexión y sube después, y deja elegir versión si una compra cambió en dos dispositivos. Apagado hasta poner el identificador en `src/configuracion.json`.
 - Exportar e importar una copia completa en ZIP.
 - Datos de prueba que se cargan y se borran aparte de los propios.
@@ -53,7 +54,18 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 - **Las compras de prueba nunca se suben ni entran en la copia.**
 - **Desconectar un dispositivo** quita de él las compras, y no deja hacerlo si queda algo sin subir.
 - **Importar una copia no borra nada.** Si una compra está en los dos sitios con datos distintos, pregunta.
-- **La app solo puede conectarse a sí misma y a la API de Google** (política de seguridad en `index.html`). La fase 4 tendrá que contar con ello: Tesseract usa WebAssembly y trabajadores, y sus archivos deben servirse desde la propia app.
+- **La app solo puede conectarse a sí misma y a la API de Google** (política de seguridad en `index.html`). Desde la fase 4 permite también WebAssembly, que necesita el lector.
+
+### Lectura de tickets
+
+- **Se lee al pulsar un botón,** no al añadir la foto: gasta batería y la primera vez descarga hasta 6 MB.
+- **El lector no va en la instalación.** Se descarga la primera vez y después funciona sin conexión.
+- **Lo leído se elige antes de pasar al formulario,** y el formulario se revisa antes de guardar. Lo que ya estaba escrito no se cambia si no se marca.
+- **«Online» y el plazo de devolución salen sin marcar,** porque cambian los plazos y las condiciones las pone el usuario.
+- **Con más de 6 productos no se marca ninguno.** En la compra del súper casi nunca se quiere guardar todo.
+- **La suma y el total comprueban la lectura.** Si no cuadran, se lee la foto otra vez de otra manera. Una coma perdida solo se corrige si así cuadra. Si sigue sin cuadrar, se avisa.
+- **Los PDF con texto no pasan por el OCR,** así que son exactos. De un PDF se leen 5 páginas como mucho.
+- **Las tiendas conocidas están en un archivo de datos** (`tiendas.json`), y las de compras anteriores cuentan también.
 
 ## Reglas legales
 
@@ -70,6 +82,10 @@ Pendiente:
 
 - **Sin probar con Google de verdad:** entrar, renovar el permiso, y subir y bajar. Las direcciones y permisos de la API se han contrastado con su documentación, y el resto con un Drive simulado (`pruebas/drive-falso.ts`).
 - **iPhone con la app instalada:** hay informes contradictorios sobre si Google deja entrar desde ahí. Si no deja, hay que usarla en Safari. En iPhone, Safari y la app instalada no comparten datos: cada uno se conecta aparte.
+- **Lectura sin probar con tickets reales.** Con 32 fotos simuladas de 10 tickets inventados, algunas muy torcidas y con sombra, acertó 257 de 275 datos. Las reglas se ajustaron con esas mismas fotos, así que con tickets reales acertará menos.
+- El papel arrugado, el térmico muy borrado y la letra a mano no se han probado. El lector no entiende la letra a mano.
+- El lector tarda de 1 a 5 segundos en el ordenador de pruebas. En un móvil tardará más; está sin medir.
+- La lectura no busca la fecha de entrega: hay que ponerla a mano.
 - Mientras no se conecte Drive, si se borran los datos del navegador se pierde todo, salvo que haya una copia exportada.
 - La app solo sincroniza mientras está abierta.
 - Todas las páginas de `alfree674.github.io` comparten el almacenamiento del navegador. No publicar ahí nada que no sea de confianza.
@@ -80,4 +96,5 @@ Pendiente:
 ## Siguiente paso
 
 1. El dueño sigue [docs/google-cloud.md](docs/google-cloud.md) y se hace la comprobación del final con compras inventadas. Hasta entonces, no guardar tickets reales.
-2. Fase 4: leer los tickets en el dispositivo.
+2. Probar la lectura con varios tickets reales de tiendas distintas, sin guardarlos hasta que Drive funcione. Los que fallen, convertirlos en pruebas con datos cambiados.
+3. Fase 5: avisos al calendario y vigilancia de la ley.

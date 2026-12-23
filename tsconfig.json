@@ -12,7 +12,8 @@
     "noUnusedParameters": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["src", "pruebas/**/*.ts", "vite.config.ts"]
+  "include": ["src", "pruebas/**/*.ts", "vite.config.ts", "lector.vite.ts"]
 }
