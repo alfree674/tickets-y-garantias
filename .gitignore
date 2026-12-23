@@ -1,0 +1,9 @@
+node_modules/
+dist/
+capturas/
+*.local
+.env*
+# Nunca subir compras, fotos ni copias reales al repositorio
+copias/
+*.copia.json
+*.copia.zip
