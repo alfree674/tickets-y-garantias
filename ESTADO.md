@@ -40,12 +40,13 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 
 ## Reglas legales
 
-Contrastadas el 23 dic 2026 con las páginas oficiales de administracion.gob.es y del Centro Europeo del Consumidor (Ministerio de Consumo). Coinciden con el encargo.
+Contrastadas el 23 dic 2026 con el texto consolidado del BOE (actualizado el 25 nov 2026), artículos 102 a 104, 120, 122 y el antiguo 123. Coinciden con el encargo.
 
 Pendiente:
 
 - **Aprobar o no** la regla de 2 años para productos nuevos comprados antes de 2022 (`garantia-nuevo-2007`). Está en el archivo, pero no se aplica: esas compras salen sin fecha de garantía legal.
-- **Leer los artículos en el BOE.** No se pudo abrir boe.es desde el entorno de desarrollo; los números de artículo no se han cotejado con el texto consolidado.
+- **Falta un caso:** si un vendedor va a tu casa sin que lo pidas, o te vende en una excursión, son 30 días para devolver y no 14 (art. 102.1). La app no lo distingue; se puede corregir la fecha a mano.
+- **Para la fase 6:** durante el año siguiente a una reparación, la tienda responde si vuelve el mismo fallo (art. 122.3). Y desde el 25 ene 2027, por el Real Decreto-ley 44/2026, las webs deben ofrecer una función para desistir (art. 106 bis).
 - **Cambio en camino.** La Directiva (UE) 2024/1799 añade 12 meses de garantía si se elige reparar. España debía incorporarla antes del 31 jul 2026 y, según la prensa consultada, no lo ha hecho. No se aplica. Vigilarlo en la fase 5.
 
 ## Errores conocidos y límites
