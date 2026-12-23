@@ -3,6 +3,8 @@ import { cargarDemo } from '../datos/demo';
 import { maxFecha, textoFecha } from '../reglas/fechas';
 import { cantidadTexto, REGLAS, reglasSinComprobar } from '../reglas/plazos';
 import { useApp, volver } from './contexto';
+import { Copias } from './Copias';
+import { EstadoDrive } from './EstadoDrive';
 import { cuantos, Dialogo, Flecha } from './piezas';
 
 export function Ajustes() {
@@ -18,6 +20,8 @@ export function Ajustes() {
         <button type="button" class="atras" aria-label="Volver" onClick={() => volver()}><Flecha /></button>
         <h1>Ajustes</h1>
       </header>
+      <DriveAjustes />
+      <Copias />
       <section>
         <h2>Plazos legales</h2>
         <p>Son orientativos y valen para España. Comprobados por última vez el {textoFecha(ultima)}.</p>
@@ -49,11 +53,7 @@ export function Ajustes() {
           setOcupado(false);
         }}>{prueba ? 'Borrar los datos de prueba' : ocupado ? 'Cargando' : 'Cargar datos de prueba'}</button>
       </section>
-      <section>
-        <h2>Dónde se guarda</h2>
-        <p>De momento, solo en este navegador. Si borras sus datos, se pierde todo. Hasta que se conecte Google Drive, no metas tickets reales.</p>
-        <p class="gris">Versión {__VERSION__}</p>
-      </section>
+      <section class="gris version">Versión {__VERSION__}</section>
       {borrando && (
         <Dialogo titulo="¿Borrar los datos de prueba?" cerrar={() => setBorrando(false)}>
           <p>Se borran {cuantos(prueba, 'compra', 'compras')} de prueba, con los cambios que les hayas hecho.</p>
@@ -62,5 +62,46 @@ export function Ajustes() {
         </Dialogo>
       )}
     </main>
+  );
+}
+
+function DriveAjustes() {
+  const { nube, estado: e, avisar } = useApp();
+  const [preguntando, setPreguntando] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  if (!e.configurado)
+    return (
+      <section>
+        <h2>Google Drive</h2>
+        <p>Todavía no está preparado: falta el identificador de Google Cloud. Mientras tanto todo se guarda solo en este navegador. No metas tickets reales.</p>
+      </section>
+    );
+  return (
+    <section>
+      <h2>Google Drive</h2>
+      {e.cuenta && <p>Conectado con {e.cuenta.correo}.</p>}
+      <EstadoDrive />
+      {!e.cuenta && <p class="gris">La app crea una carpeta y solo puede ver lo que ella guarda ahí, no el resto de tu Drive. Si aquí ya hay compras tuyas, se subirán. Las de prueba no.</p>}
+      {e.cuenta && (
+        <>
+          <p class="gris">{e.ultima ? `Última vez al día: ${new Date(e.ultima).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}. ` : ''}En este dispositivo se quedan los datos y unas miniaturas. Las fotos enteras se descargan al abrirlas.</p>
+          <button type="button" class="boton" disabled={e.fase === 'trabajando' || ocupado} onClick={() => (e.fase === 'sin-permiso' ? nube.conectar() : void nube.sincronizar())}>Sincronizar ahora</button>{' '}
+          <button type="button" class="boton" disabled={ocupado} onClick={() => setPreguntando(true)}>Desconectar</button>
+        </>
+      )}
+      {preguntando && (
+        <Dialogo titulo="¿Desconectar este dispositivo?" cerrar={() => setPreguntando(false)}>
+          <p>Tus compras se quitan de este dispositivo y siguen en Drive. Vuelven al conectar otra vez.</p>
+          <button type="button" class="boton" disabled={ocupado} onClick={async () => {
+            setOcupado(true);
+            const bien = await nube.desconectar().catch(() => false);
+            setOcupado(false);
+            setPreguntando(false);
+            avisar(bien ? 'Dispositivo desconectado.' : 'No se ha desconectado, porque queda algo sin subir. Revisa la conexión o haz antes una copia.');
+          }}>{ocupado ? 'Comprobando' : 'Desconectar'}</button>
+          <button type="button" class="enlace" onClick={() => setPreguntando(false)}>Cancelar</button>
+        </Dialogo>
+      )}
+    </section>
   );
 }

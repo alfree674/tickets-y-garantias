@@ -4,7 +4,7 @@ import { leerPrecio, precioEditable } from '../datos/texto';
 import { validar } from '../datos/validar';
 import { esFecha, textoFecha } from '../reglas/fechas';
 import { situacion } from '../reglas/plazos';
-import { ir, useApp, volver } from './contexto';
+import { ir, useApp, useArchivo, volver } from './contexto';
 import { Campo, Dialogo, Elegir, Flecha, Foto, Hoja, Mas, Opciones } from './piezas';
 
 const numero = (t: string) => (t.trim() === '' ? null : Number(t));
@@ -309,7 +309,8 @@ export function Formulario({ compra }: { compra?: Compra }) {
 
 /** El último ticket en grande: en ordenador, al lado del formulario. */
 function Grande({ id, nuevos }: { id: string; nuevos: Map<string, Archivo> }) {
-  return <div class="grande"><Hoja key={id} id={id} nuevos={nuevos} /></div>;
+  const { vista } = useArchivo(id, nuevos);
+  return <div class="grande">{vista && vista.tipo !== 'application/pdf' ? <img class="hoja" src={vista.url} alt="" /> : <Hoja key={id} id={id} nuevos={nuevos} />}</div>;
 }
 
 /** Los plazos que saldrían con lo escrito hasta ahora. */

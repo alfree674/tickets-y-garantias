@@ -6,8 +6,8 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 | --- | --- |
 | 1. Diseño | Hecha. Elegida la versión A, «Catálogo» |
 | 2. Base | Hecha el 23 dic 2026. Pendiente de que el dueño la pruebe en su móvil |
-| 3. Google Drive | Siguiente |
-| 4. Lectura de tickets | Pendiente |
+| 3. Google Drive | Programada el 23 dic 2026 y probada contra un Drive simulado. **Falta probarla con Google de verdad**: el dueño tiene que crear el acceso con [esta guía](docs/google-cloud.md) |
+| 4. Lectura de tickets | Siguiente |
 | 5. Calendario y vigilancia de la ley | Pendiente |
 | 6. Reclamaciones, reparaciones y extras | Pendiente |
 
@@ -20,6 +20,8 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 - Pantalla principal por urgencia, con buscador y filtros.
 - Marcar como en reparación, devuelto o vendido.
 - Funciona sin conexión, se puede instalar y avisa cuando hay versión nueva.
+- Guarda en Google Drive: sube solo, funciona sin conexión y sube después, y deja elegir versión si una compra cambió en dos dispositivos. Apagado hasta poner el identificador en `src/configuracion.json`.
+- Exportar e importar una copia completa en ZIP.
 - Datos de prueba que se cargan y se borran aparte de los propios.
 
 ## Decisiones y por qué
@@ -35,8 +37,23 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 - **El valor total no suma lo devuelto ni lo vendido.**
 - **Fotos de documentos:** se reducen a 2200 px de lado largo, pero nunca por debajo de 1200 px de lado corto, para que se lean los tickets largos.
 - **Compras a medio escribir:** se guardan solas, porque el móvil puede cerrar la app al abrir la cámara.
-- **Dos ventanas:** cada compra lleva un número (`rev`). Si cambió en otro sitio, no se pisa y se avisa. La fase 3 puede usarlo para Drive.
-- **Guardado provisional detrás de una interfaz** (`src/datos/almacen.ts`), para añadir Drive sin tocar las pantallas.
+- **Dos ventanas:** cada compra lleva un número (`rev`). Si cambió en otro sitio, no se pisa y se avisa.
+
+### Google Drive
+
+- **Se entra yendo a Google y volviendo, en la misma ventana.** Google recomienda para esto su librería con ventana emergente o un servidor. Las emergentes suelen fallar con la app instalada en el móvil, y no hay servidor ni se puede guardar una clave secreta en una app pública. Todo eso está en `google.ts`, por si hay que cambiarlo. La respuesta se comprueba y el permiso se quita de la dirección al momento.
+- **El permiso dura una hora.** Al abrir la app en la pantalla principal se renueva solo, después de comprobar que hay conexión. Si Google pide algo, sale un botón y no se insiste.
+- **Un JSON por compra,** no uno para todo. Así dos dispositivos solo chocan si cambian la misma compra.
+- **Drive no documenta una escritura condicional en su API actual.** Se mira la marca justo antes de escribir. Queda un hueco de menos de un segundo si dos dispositivos guardan la misma compra a la vez; Drive conserva un tiempo la versión anterior del archivo.
+- **Los ids se piden antes de subir,** para que repetir una subida cortada no duplique nada.
+- **Una foto se quita del dispositivo solo si Drive devuelve la misma huella SHA-256** y la compra ya está subida.
+- **Se sube también una miniatura** dentro del JSON, para ver la lista sin conexión y sin descargar las fotos.
+- **Si se borra aquí y se cambió en otro sitio, gana el cambio.** Al revés, se pregunta.
+- **Lo que se tira a mano en Drive vuelve.** Para borrar una compra hay que hacerlo en la app.
+- **Las compras de prueba nunca se suben ni entran en la copia.**
+- **Desconectar un dispositivo** quita de él las compras, y no deja hacerlo si queda algo sin subir.
+- **Importar una copia no borra nada.** Si una compra está en los dos sitios con datos distintos, pregunta.
+- **La app solo puede conectarse a sí misma y a la API de Google** (política de seguridad en `index.html`). La fase 4 tendrá que contar con ello: Tesseract usa WebAssembly y trabajadores, y sus archivos deben servirse desde la propia app.
 
 ## Reglas legales
 
@@ -51,14 +68,16 @@ Pendiente:
 
 ## Errores conocidos y límites
 
-- Si se borran los datos del navegador, se pierde todo. No hay copia hasta la fase 3.
+- **Sin probar con Google de verdad:** entrar, renovar el permiso, y subir y bajar. Las direcciones y permisos de la API se han contrastado con su documentación, y el resto con un Drive simulado (`pruebas/drive-falso.ts`).
+- **iPhone con la app instalada:** hay informes contradictorios sobre si Google deja entrar desde ahí. Si no deja, hay que usarla en Safari. En iPhone, Safari y la app instalada no comparten datos: cada uno se conecta aparte.
+- Mientras no se conecte Drive, si se borran los datos del navegador se pierde todo, salvo que haya una copia exportada.
+- La app solo sincroniza mientras está abierta.
+- Todas las páginas de `alfree674.github.io` comparten el almacenamiento del navegador. No publicar ahí nada que no sea de confianza.
 - Las fotos HEIC solo se abren en navegadores que las admiten, como Safari. En los demás sale un aviso.
 - Probada en Chromium con tamaño de móvil y de ordenador. Falta probarla en un iPhone y un Android reales, sobre todo la cámara y abrir PDF con la app instalada.
 - La ficha no tiene aún el botón «Algo falla» del diseño: llega en la fase 6.
 
-## Siguiente paso: fase 3
+## Siguiente paso
 
-- Conectar Google Drive con permiso `drive.file`. El dueño tiene que crear las credenciales en Google Cloud.
-- Exportar e importar una copia completa.
-- Al borrar una compra no queda rastro local. Para sincronizar habrá que anotar los borrados.
-- Decidir qué pasa con las compras de prueba (`prueba: true`): no deberían subirse.
+1. El dueño sigue [docs/google-cloud.md](docs/google-cloud.md) y se hace la comprobación del final con compras inventadas. Hasta entonces, no guardar tickets reales.
+2. Fase 4: leer los tickets en el dispositivo.

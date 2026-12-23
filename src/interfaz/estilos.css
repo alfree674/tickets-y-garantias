@@ -159,7 +159,8 @@ summary { color: var(--azul); cursor: pointer; padding: 12px 0; text-decoration:
 .paginas { background: var(--hueco); padding: 4px; display: grid; gap: 4px; }
 figure { margin: 0; background: #fff; }
 figure img { width: 100%; height: auto; }
-.espera { height: 60vh; }
+.espera { min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px; text-align: center; }
+.espera img { width: 140px; height: auto; border: 1px solid var(--hueco); }
 figcaption { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 12px; min-height: 48px; }
 figcaption a { padding: 12px 0; }
 .abrir-pdf { display: grid; place-content: center; gap: 6px; height: 40vh; text-align: center; font-size: 18px; padding: 16px; overflow-wrap: anywhere; }
@@ -208,6 +209,21 @@ form h2, .ajustes h2 { font-size: 28px; margin-bottom: 14px; }
 .reglas li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--hueco); }
 .reglas span { display: block; margin-top: 4px; }
 .pendiente { background: var(--naranja); padding: 4px 8px; }
+
+.version { border-top: 1px solid #000; }
+
+/* Google Drive */
+.drive { padding: 0 var(--m) 6px; }
+.ajustes .drive { padding: 0; }
+.drive .enlace { text-align: left; }
+.drive .discrepancia a { color: #000; }
+.conflicto { padding-bottom: 32px; }
+.conflicto > * { max-width: 760px; }
+.conflicto table { width: calc(100% - 2 * var(--m)); margin: 0 var(--m); border-collapse: collapse; table-layout: fixed; }
+.conflicto th, .conflicto td { text-align: left; vertical-align: top; padding: 10px 8px 10px 0; border-top: 1px solid #000; overflow-wrap: anywhere; }
+.conflicto thead td, .conflicto thead th { border-top: 0; }
+.conflicto tbody th { font-weight: 400; color: var(--gris); }
+.elegir-version { display: flex; flex-wrap: wrap; gap: 8px; padding: 20px var(--m); }
 
 /* Diálogos y avisos */
 dialog { border: 0; padding: 0; width: min(420px, calc(100vw - 32px)); background: #fff; color: #000; }

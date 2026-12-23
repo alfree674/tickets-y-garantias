@@ -4,6 +4,7 @@ import type { Compra, Producto } from '../datos/modelo';
 import { escribirPrecio, normalizar } from '../datos/texto';
 import { situacion, type Estado, type Situacion } from '../reglas/plazos';
 import { useApp } from './contexto';
+import { EstadoDrive } from './EstadoDrive';
 import { cuantos, etiqueta, Foto, Mas } from './piezas';
 
 type Filtro = 'todo' | Exclude<Estado, 'sin'>;
@@ -30,7 +31,7 @@ export function ordenar(a: Fila, b: Fila): number {
 }
 
 export function Inicio() {
-  const { almacen, compras, hoy, recargar, avisar } = useApp();
+  const { almacen, estado, compras, hoy, recargar, avisar } = useApp();
   const [f, setF] = useState({ ...memoria });
   const [cargando, setCargando] = useState(false);
   const cambiar = (x: Partial<typeof memoria>) => setF((v) => Object.assign(memoria, { ...v, ...x }) && { ...v, ...x });
@@ -65,10 +66,12 @@ export function Inicio() {
         <a href="#/ajustes">Ajustes</a>
       </div>
 
+      <EstadoDrive />
+
       {filas.length === 0 ? (
         <section class="vacio">
           <p>Haz una foto al ticket, pon qué has comprado y aquí verás hasta cuándo puedes devolverlo o reclamar.</p>
-          <p class="gris">Versión de prueba: todavía no guarda copia en Google Drive. Usa solo datos inventados.</p>
+          {!estado.configurado && <p class="gris">Versión de prueba: todavía no guarda copia en Google Drive. Usa solo datos inventados.</p>}
           <a class="boton lleno-azul" href="#/nueva"><Mas />Añadir una compra</a>
           <button
             type="button"

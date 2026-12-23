@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'preact/hooks';
 import { archivosDe, DOCS, type Compra, type Producto, type TipoDoc } from '../datos/modelo';
-import { useApp, useArchivo, volver } from './contexto';
+import { useApp, useArchivo, useMini, volver } from './contexto';
 import { Dialogo, Elegir, Flecha } from './piezas';
 
 function Pagina({ id, n, total, quitar }: { id: string; n: number; total: number; quitar(): void }) {
-  const f = useArchivo(id);
+  const { nube } = useApp();
+  const { vista: f, fallo } = useArchivo(id);
+  const mini = useMini(id);
   return (
     <figure>
-      {!f ? <div class="espera" /> : f.tipo === 'application/pdf' ? <a class="abrir-pdf" href={f.url} target="_blank" rel="noreferrer">Abrir PDF<span>{f.nombre}</span></a> : <a href={f.url} target="_blank" rel="noreferrer" aria-label={`Ampliar página ${n}`}><img src={f.url} alt={`Página ${n}`} /></a>}
+      {!f ? (
+        <div class="espera">
+          {mini?.url && <img src={mini.url} alt={`Página ${n}, en pequeño`} />}
+          <p role="status">{{ '': 'Cargando', 'sin-conexion': 'Está en Google Drive. Necesitas conexión para abrirlo.', 'sin-permiso': 'Está en Google Drive. Entra en tu cuenta para abrirlo.', perdido: 'No está ni en este dispositivo ni en Google Drive.', otro: 'No se ha podido abrir. Inténtalo más tarde.' }[fallo]}</p>
+          {fallo === 'sin-permiso' && <button type="button" class="boton" onClick={() => nube.conectar()}>Entrar en Google</button>}
+        </div>
+      ) : f.tipo === 'application/pdf' ? <a class="abrir-pdf" href={f.url} target="_blank" rel="noreferrer">Abrir PDF<span>{f.nombre}</span></a> : <a href={f.url} target="_blank" rel="noreferrer" aria-label={`Ampliar página ${n}`}><img src={f.url} alt={`Página ${n}`} /></a>}
       <figcaption>
         <span>{n} de {total}</span>
         {f && <a href={f.url} download={f.nombre}>Descargar</a>}
