@@ -1,0 +1,81 @@
+{
+  "nota": "Plazos legales en España. Cada cambio necesita el visto bueno del dueño de la app. Una regla con \"aprobada\": false no se aplica a ninguna compra. Cómo modificarlas: README.md, apartado Reglas legales.",
+  "reglas": [
+    {
+      "id": "garantia-nuevo-2022",
+      "tipo": "garantia-nuevo",
+      "titulo": "Garantía de producto nuevo",
+      "cantidad": 36,
+      "unidad": "meses",
+      "cuentaDesde": "entrega",
+      "vigenteDesde": "2022-01-01",
+      "vigenteHasta": null,
+      "norma": "Real Decreto Legislativo 1/2007, art. 120, según el Real Decreto-ley 7/2021",
+      "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "comprobadaEn": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "ultimaComprobacion": "2026-12-23",
+      "aprobada": true
+    },
+    {
+      "id": "garantia-segunda-mano-2022",
+      "tipo": "garantia-segunda-mano",
+      "titulo": "Garantía de segunda mano comprada a un profesional",
+      "cantidad": 36,
+      "minimoPactable": 12,
+      "unidad": "meses",
+      "cuentaDesde": "entrega",
+      "vigenteDesde": "2022-01-01",
+      "vigenteHasta": null,
+      "norma": "Real Decreto Legislativo 1/2007, art. 120, según el Real Decreto-ley 7/2021",
+      "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "comprobadaEn": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "ultimaComprobacion": "2026-12-23",
+      "aprobada": true
+    },
+    {
+      "id": "garantia-digital-2022",
+      "tipo": "garantia-digital",
+      "titulo": "Garantía de contenidos y servicios digitales",
+      "cantidad": 24,
+      "unidad": "meses",
+      "cuentaDesde": "entrega",
+      "vigenteDesde": "2022-01-01",
+      "vigenteHasta": null,
+      "norma": "Real Decreto Legislativo 1/2007, art. 120, según el Real Decreto-ley 7/2021",
+      "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "comprobadaEn": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "ultimaComprobacion": "2026-12-23",
+      "aprobada": true
+    },
+    {
+      "id": "desistimiento-2014",
+      "tipo": "desistimiento",
+      "titulo": "Devolución de compras a distancia",
+      "cantidad": 14,
+      "unidad": "dias",
+      "cuentaDesde": "entrega",
+      "vigenteDesde": "2014-06-13",
+      "vigenteHasta": null,
+      "norma": "Real Decreto Legislativo 1/2007, arts. 102 a 104, según la Ley 3/2014",
+      "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "comprobadaEn": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "ultimaComprobacion": "2026-12-23",
+      "aprobada": true
+    },
+    {
+      "id": "garantia-nuevo-2007",
+      "tipo": "garantia-nuevo",
+      "titulo": "Garantía de producto nuevo comprado antes de 2022",
+      "cantidad": 24,
+      "unidad": "meses",
+      "cuentaDesde": "entrega",
+      "vigenteDesde": "2007-12-01",
+      "vigenteHasta": "2021-12-31",
+      "norma": "Real Decreto Legislativo 1/2007, art. 123, redacción anterior a 2022",
+      "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "comprobadaEn": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "ultimaComprobacion": "2026-12-23",
+      "aprobada": false
+    }
+  ]
+}

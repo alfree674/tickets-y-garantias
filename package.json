@@ -1,0 +1,30 @@
+{
+  "name": "tickets-y-garantias",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "recorrido": "node pruebas/navegador/recorrido.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter-tight": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "idb": "^8.0.4",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.9",
+    "playwright": "^1.63.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}
