@@ -1,17 +1,25 @@
 import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
+import { lector, VERSION_LECTOR } from './lector.vite.ts';
 import paquete from './package.json' with { type: 'json' };
 
 export default defineConfig({
   // Rutas relativas: funciona en cualquier carpeta de GitHub Pages.
   base: './',
-  define: { __VERSION__: JSON.stringify(paquete.version) },
+  define: { __VERSION__: JSON.stringify(paquete.version), __LECTOR__: JSON.stringify(VERSION_LECTOR) },
   test: { include: ['pruebas/*.test.ts'] },
   plugins: [
+    lector(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['iconos/*.png', 'demo/*'],
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'], cleanupOutdatedCaches: true },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2}'],
+        // El lector de tickets no se descarga al instalar, sino al usarlo (src/lectura/archivos.ts).
+        globIgnores: ['lector/**'],
+        runtimeCaching: [{ urlPattern: /\/lector\/[^?]+$/, handler: 'CacheFirst', options: { cacheName: 'archivo-lector' } }],
+        cleanupOutdatedCaches: true,
+      },
       manifest: {
         id: './',
         name: 'Archivo de compras y garantías',

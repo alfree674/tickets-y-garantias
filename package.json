@@ -1,7 +1,7 @@
 {
   "name": "tickets-y-garantias",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -11,16 +11,20 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "recorrido": "node pruebas/navegador/recorrido.mjs && node pruebas/navegador/drive.mjs"
+    "recorrido": "node pruebas/navegador/recorrido.mjs && node pruebas/navegador/drive.mjs && node pruebas/navegador/lectura.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter-tight": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@zip.js/zip.js": "^2.28.1",
     "idb": "^8.0.4",
-    "preact": "^11.3.0"
+    "pdfjs-dist": "^6.5.438",
+    "preact": "^11.3.0",
+    "tesseract.js": "^7.0.0",
+    "wasm-feature-detect": "^1.10.1"
   },
   "devDependencies": {
+    "@tesseract.js-data/spa": "^1.0.0",
     "@types/node": "^22.20.8",
     "fake-indexeddb": "^6.2.9",
     "playwright": "^1.63.0",

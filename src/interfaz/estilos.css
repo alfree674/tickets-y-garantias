@@ -64,7 +64,7 @@ button, .boton { cursor: pointer; }
   .pieza:hover .nombre { text-decoration: underline; text-underline-offset: 3px; }
 }
 
-input:not([type='radio'], [type='file']), select, textarea {
+input:not([type='radio'], [type='checkbox'], [type='file']), select, textarea {
   width: 100%; min-width: 0; min-height: 48px; padding: 0 12px;
   background: #fff; border: 1px solid #000; font-size: 16px;
   -webkit-appearance: none; appearance: none;
@@ -192,8 +192,22 @@ form h2, .ajustes h2 { font-size: 28px; margin-bottom: 14px; }
 .hojas .elegir { width: 92px; height: 112px; flex-direction: column; gap: 6px; text-align: center; padding: 4px; }
 .mini { width: 92px; background: var(--hueco); display: grid; justify-items: center; padding-top: 8px; }
 .mini button { background: none; border: 0; color: var(--azul); text-decoration: underline; min-height: 44px; width: 100%; }
+.leer { display: grid; gap: 8px; justify-items: start; margin-bottom: 8px; }
+.leer progress { width: 100%; max-width: 420px; height: 8px; border: 0; background: var(--hueco); appearance: none; -webkit-appearance: none; }
+.leer progress::-webkit-progress-bar { background: var(--hueco); }
+.leer progress::-webkit-progress-value { background: var(--azul); }
+.leer progress::-moz-progress-bar { background: var(--azul); }
+.leer .boton { width: 100%; max-width: 420px; }
+.leido { border: 0; margin: 0; padding: 0; min-width: 0; }
+.dato { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 12px 0; border-top: 1px solid #000; cursor: pointer; }
+.dato input { width: 22px; height: 22px; min-height: 0; margin: 0; appearance: auto; -webkit-appearance: auto; accent-color: var(--azul); }
+.dato b { overflow-wrap: anywhere; }
+.dato em { display: inline-block; font-style: normal; background: var(--naranja); padding: 0 6px; margin-left: 8px; }
+.dato .nota { display: block; margin-top: 2px; }
+dialog pre { font: inherit; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; padding: 10px; background: var(--hueco); }
 .papeles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
 .grande { display: none; }
+.columna { scroll-margin-top: 60px; }
 .otro { width: calc(100% - 2 * var(--m)); margin: 0 var(--m) 24px; }
 .resumen { background: var(--hueco); border: 0; }
 .resumen > div + div { margin-top: 16px; }

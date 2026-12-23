@@ -5,6 +5,7 @@ import { validar } from '../datos/validar';
 import { esFecha, textoFecha } from '../reglas/fechas';
 import { situacion } from '../reglas/plazos';
 import { ir, useApp, useArchivo, volver } from './contexto';
+import { Leer } from './Lectura';
 import { Campo, Dialogo, Elegir, Flecha, Foto, Hoja, Mas, Opciones } from './piezas';
 
 const numero = (t: string) => (t.trim() === '' ? null : Number(t));
@@ -146,6 +147,16 @@ export function Formulario({ compra }: { compra?: Compra }) {
             <Elegir uso="documento" varios clase="hueco falta" alElegir={(a) => meter(a, (x, ids) => x.ticket.push(...ids))}><Mas /><span>{c.ticket.length ? 'Otra foto' : 'Foto o PDF'}</span></Elegir>
           </div>
           <p class="ayuda">Si sale el número de tu tarjeta, tápalo antes de hacer la foto. Después, comprueba que se lee bien.</p>
+          {c.ticket.length > 0 && (
+            <Leer ids={c.ticket} nuevos={nuevos.current} compra={conPrecios(c)} fechaTocada={!!compra || c.fecha !== hoy} usar={(x) => {
+              setTocado(true);
+              setC(x);
+              // Lo que se estuviera escribiendo en los precios se queda como estaba.
+              setPrecios((v) => ({ ...preciosDe(x), ...Object.fromEntries(Object.entries(v).filter(([, t]) => t.trim())) }));
+              avisar('Datos puestos. Revísalos antes de guardar.');
+              document.querySelector('.columna')?.scrollIntoView();
+            }} />
+          )}
           {c.ticket.length > 0 && <Grande id={c.ticket[c.ticket.length - 1]} nuevos={nuevos.current} />}
         </section>
 
