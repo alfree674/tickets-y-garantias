@@ -58,6 +58,8 @@ export class Nube {
       mini: (id) => local.mini(id),
       borrador: () => local.borrador(),
       guardarBorrador: (b) => local.guardarBorrador(b),
+      remitente: () => local.remitente(),
+      guardarRemitente: (r) => local.guardarRemitente(r),
       borrarPrueba: () => local.borrarPrueba(),
       guardar: (c, n) => luego(local.guardar(c, n)),
       borrar: (id) => luego(local.borrar(id)),

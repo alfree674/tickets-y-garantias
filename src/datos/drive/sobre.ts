@@ -21,8 +21,8 @@ export interface Sobre {
   archivos: Record<string, FichaArchivo>;
 }
 
-/** Súbelo si cambias la forma del sobre. Una app antigua no toca los sobres de un formato mayor. */
-export const FORMATO = 1;
+/** 2: incidencias y datos de las reparaciones (0.6). Súbelo si cambias la forma del sobre. Una app antigua no toca los sobres de un formato mayor. */
+export const FORMATO = 2;
 
 export class FormatoNuevo extends Error {}
 

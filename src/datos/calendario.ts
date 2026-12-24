@@ -1,7 +1,7 @@
 /** Pasa los vencimientos a un archivo .ics (RFC 5545) o a un enlace de Google Calendar. */
 import type { Compra } from './modelo';
 import { sumarDias, textoFecha, type Fecha } from '../reglas/fechas';
-import { cantidadTexto, situacion } from '../reglas/plazos';
+import { cantidadTexto, enPausa, situacion } from '../reglas/plazos';
 
 export interface Vencimiento {
   /** Siempre el mismo para el mismo plazo: al importar otra vez, el calendario puede cambiarlo en lugar de repetirlo. */
@@ -25,7 +25,7 @@ export function vencimientos(compras: Compra[], hoy: Fecha, productoId?: string)
     for (const que of ['devolucion', 'garantia'] as const) {
       const { fecha, aplicada } = s[que];
       if (!fecha || fecha < hoy) continue;
-      const pausa = que === 'garantia' && s.estado === 'reparacion' && aplicada?.origen === 'legal';
+      const pausa = que === 'garantia' && enPausa(p) && aplicada?.origen === 'legal';
       lista.push({
         uid: `${p.id}-${que}`,
         rev: c.rev,

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { cuentaAtras, plazoDevolucion, plazoGarantia, REGLAS, reglasSinComprobar, situacion, sumarReparaciones } from '../src/reglas/plazos';
 import { esFecha } from '../src/reglas/fechas';
+import { reparacionVacia } from '../src/datos/modelo';
 import { compra } from './fabrica';
 
+const rep = (desde: string, hasta: string | null) => ({ ...reparacionVacia(desde), hasta });
 const HOY = '2026-12-23';
 const dev = (c: ReturnType<typeof compra>, i = 0) => plazoDevolucion(c, c.productos[i]);
 const gar = (c: ReturnType<typeof compra>, i = 0, hoy = HOY) => plazoGarantia(c, c.productos[i], hoy);
@@ -121,23 +123,23 @@ describe('garantía', () => {
 
 describe('reparaciones', () => {
   it('suma los días en reparación', () => {
-    expect(gar(compra({}, { reparaciones: [{ desde: '2027-01-10', hasta: '2027-01-30' }] })).fecha).toBe('2030-01-04');
+    expect(gar(compra({}, { reparaciones: [rep('2027-01-10', '2027-01-30')] })).fecha).toBe('2030-01-04');
   });
   it('si sigue en reparación, cuenta hasta hoy', () => {
-    expect(gar(compra({}, { reparaciones: [{ desde: '2026-12-18', hasta: null }] })).fecha).toBe('2029-12-20');
+    expect(gar(compra({}, { reparaciones: [rep('2026-12-18', null)] })).fecha).toBe('2029-12-20');
   });
   it('no cuenta dos veces los días solapados', () => {
-    expect(sumarReparaciones('2027-06-01', [{ desde: '2027-01-05', hasta: '2027-01-15' }, { desde: '2027-01-01', hasta: '2027-01-10' }], HOY)).toEqual({ fecha: '2027-06-15', dias: 14 });
+    expect(sumarReparaciones('2027-06-01', [rep('2027-01-05', '2027-01-15'), rep('2027-01-01', '2027-01-10')], HOY)).toEqual({ fecha: '2027-06-15', dias: 14 });
   });
   it('no alarga una garantía ya vencida', () => {
-    expect(sumarReparaciones('2026-01-01', [{ desde: '2026-02-01', hasta: '2026-03-01' }], HOY).dias).toBe(0);
+    expect(sumarReparaciones('2026-01-01', [rep('2026-02-01', '2026-03-01')], HOY).dias).toBe(0);
   });
   it('una reparación puede empezar dentro del plazo ya alargado', () => {
-    const r = [{ desde: '2026-12-01', hasta: '2026-12-21' }, { desde: '2027-01-10', hasta: '2027-01-15' }];
+    const r = [rep('2026-12-01', '2026-12-21'), rep('2027-01-10', '2027-01-15')];
     expect(sumarReparaciones('2026-12-31', r, '2027-02-01').fecha).toBe('2027-01-25');
   });
   it('no alarga la garantía comercial', () => {
-    const c = compra({ vendedor: 'particular' }, { comercial: { meses: 12, quien: '' }, reparaciones: [{ desde: '2027-01-10', hasta: '2027-01-30' }] });
+    const c = compra({ vendedor: 'particular' }, { comercial: { meses: 12, quien: '' }, reparaciones: [rep('2027-01-10', '2027-01-30')] });
     expect(gar(c).fecha).toBe('2027-12-15');
   });
 });
@@ -163,9 +165,9 @@ describe('situación', () => {
     expect(sit(compra({ fecha: '2024-01-23' })).estado).toBe('plazo');
   });
   it('devuelto o vendido manda sobre todo; reparación, sobre el plazo', () => {
-    const rep = [{ desde: '2026-12-18', hasta: null }];
-    expect(sit(compra({}, { reparaciones: rep })).estado).toBe('reparacion');
-    expect(sit(compra({}, { reparaciones: rep, salida: { tipo: 'vendido', fecha: HOY } })).estado).toBe('vendido');
+    const reps = [rep('2026-12-18', null)];
+    expect(sit(compra({}, { reparaciones: reps })).estado).toBe('reparacion');
+    expect(sit(compra({}, { reparaciones: reps, salida: { tipo: 'vendido', fecha: HOY } })).estado).toBe('vendido');
   });
   it('cuenta atrás en días o meses', () => {
     expect(cuentaAtras(HOY, HOY)).toBe('Hoy');

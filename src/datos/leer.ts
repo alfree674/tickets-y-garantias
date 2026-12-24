@@ -1,6 +1,6 @@
 /** Lee datos que vienen de fuera (Drive o una copia) y completa lo que falte. */
 import { esFecha } from '../reglas/fechas';
-import { compraVacia, MOTIVOS_SIN_DESISTIMIENTO, productoVacio, type Compra, type Condiciones, type Producto } from './modelo';
+import { compraVacia, incidenciaVacia, MOTIVOS, MOTIVOS_SIN_DESISTIMIENTO, productoVacio, reparacionVacia, RESULTADOS, type Base, type Compra, type Condiciones, type Incidencia, type Pide, type Producto } from './modelo';
 
 type Suelto = Record<string, unknown>;
 const objeto = (x: unknown): Suelto => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Suelto) : {});
@@ -23,6 +23,34 @@ function leerDevolucion(x: unknown): Condiciones['devolucion'] {
   if (d.tipo === 'dias' && dias) return { tipo: 'dias', dias, desde: d.desde === 'entrega' ? 'entrega' : 'compra' };
   if (d.tipo === 'hasta' && f) return { tipo: 'hasta', fecha: f };
   return { tipo: 'desconocida' };
+}
+
+const BASES: Base[] = ['desistir', 'politica', 'legal', 'repetida', 'tienda', 'comercial', 'corregida', 'ninguna'];
+const PIDE: Pide[] = ['reparacion', 'sustitucion', 'rebaja', 'dinero'];
+const uno = <T extends string>(x: unknown, opciones: T[]): T | null => (opciones.includes(x as T) ? (x as T) : null);
+
+function leerIncidencia(x: unknown): Incidencia | null {
+  const i = objeto(x);
+  const visto = fecha(i.visto);
+  if (!esId(i.id) || !visto) return null;
+  const cerrada = objeto(i.cerrada);
+  const dia = fecha(cerrada.fecha);
+  return {
+    ...incidenciaVacia(visto),
+    id: i.id,
+    problema: texto(i.problema),
+    base: uno(i.base, BASES) ?? 'ninguna',
+    pide: uno(i.pide, PIDE) ?? 'reparacion',
+    motivo: uno(i.motivo, Object.keys(MOTIVOS) as (keyof typeof MOTIVOS)[]),
+    carta: typeof i.carta === 'string' ? i.carta : null,
+    enviada: fecha(i.enviada),
+    archivos: ids(i.archivos),
+    notas: lista(i.notas).map(objeto).flatMap((n) => {
+      const f = fecha(n.fecha);
+      return f ? [{ fecha: f, texto: texto(n.texto) }] : [];
+    }),
+    cerrada: dia ? { fecha: dia, resultado: uno(cerrada.resultado, Object.keys(RESULTADOS) as (keyof typeof RESULTADOS)[]) ?? 'otro' } : null,
+  };
 }
 
 function leerProducto(x: unknown): Producto | null {
@@ -50,8 +78,10 @@ function leerProducto(x: unknown): Producto | null {
     docs: { garantia: ids(docs.garantia), montaje: ids(docs.montaje), uso: ids(docs.uso) },
     reparaciones: lista(p.reparaciones).map(objeto).flatMap((r) => {
       const desde = fecha(r.desde);
-      return desde ? [{ desde, hasta: fecha(r.hasta) }] : [];
+      // Las de antes de la versión 0.6 no decían quién la hacía: se contaban como garantía.
+      return desde ? [{ ...reparacionVacia(desde), hasta: fecha(r.hasta), enGarantia: r.enGarantia !== false, notas: texto(r.notas), incidencia: esId(r.incidencia) ? r.incidencia : null }] : [];
     }),
+    incidencias: lista(p.incidencias).map(leerIncidencia).filter((i) => i !== null),
     salida: fechaSalida && (salida.tipo === 'devuelto' || salida.tipo === 'vendido') ? { tipo: salida.tipo, fecha: fechaSalida } : null,
     correcciones: { devolucion: fecha(correcciones.devolucion), garantia: fecha(correcciones.garantia) },
   };

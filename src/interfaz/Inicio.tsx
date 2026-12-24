@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { cargarDemo } from '../datos/demo';
 import type { Compra, Producto } from '../datos/modelo';
 import { escribirPrecio, normalizar } from '../datos/texto';
+import { valorTotal } from '../datos/valor';
 import { situacion, type Estado, type Situacion } from '../reglas/plazos';
+import { estadoIncidencia } from '../reglas/reclamar';
 import { AvisoLey } from './AvisoLey';
 import { useApp } from './contexto';
 import { EstadoDrive } from './EstadoDrive';
@@ -55,7 +57,9 @@ export function Inicio() {
       (!f.categoria || p.categoria === f.categoria) &&
       normalizar([p.nombre, c.tienda, p.categoria, p.serie, p.notas].join(' ')).includes(normalizar(f.texto.trim())),
   );
-  const valor = filas.reduce((t, { p }) => t + (p.salida ? 0 : (p.centimos ?? 0)), 0);
+  const reclamaciones = filas
+    .flatMap(({ c, p }) => p.incidencias.filter((i) => !i.cerrada).map((i) => ({ c, p, i, e: estadoIncidencia(c, p, i, hoy) })))
+    .sort((a, b) => Number(b.e.aviso) - Number(a.e.aviso));
   const filtrando = f.filtro !== 'todo' || f.texto || f.tienda || f.categoria;
 
   return (
@@ -63,12 +67,19 @@ export function Inicio() {
       <h1 class="rotulo"><span>Archivo</span></h1>
       <div class="cuenta">
         <span>{filtrando ? `${vistas.length} de ${cuantos(filas.length, 'producto', 'productos')}` : cuantos(filas.length, 'producto', 'productos')}</span>
-        {filas.length > 0 && <span class="gris">Valor: {escribirPrecio(valor)}</span>}
+        {filas.length > 0 && <a class="valor-total" href="#/valor">{escribirPrecio(valorTotal(compras).centimos)}</a>}
         <a href="#/ajustes">Ajustes</a>
       </div>
 
       <EstadoDrive />
       <AvisoLey enInicio />
+      {reclamaciones.length > 0 && (
+        <ul class="abiertas" aria-label="Reclamaciones abiertas">
+          {reclamaciones.map(({ c, p, i, e }) => (
+            <li key={i.id}><a href={`#/fallo/${c.id}/${p.id}/${i.id}`}><b>{p.nombre}</b><span class={e.aviso ? 'marca' : ''}>{e.texto}</span></a></li>
+          ))}
+        </ul>
+      )}
 
       {filas.length === 0 ? (
         <section class="vacio">

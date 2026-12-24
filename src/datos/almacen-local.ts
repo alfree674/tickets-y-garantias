@@ -1,8 +1,8 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction } from 'idb';
-import { CambiadaEnOtroSitio, type AlmacenLocal, type Borrador, type Remoto, type Sinc } from './almacen';
+import { CambiadaEnOtroSitio, type AlmacenLocal, type Borrador, type Remitente, type Remoto, type Sinc } from './almacen';
 import type { Sobre } from './drive/sobre';
 import { mismoContenido } from './leer';
-import { idsDeArchivos, type Archivo, type Compra } from './modelo';
+import { idsDeArchivos, reparacionVacia, type Archivo, type Compra } from './modelo';
 
 interface Esquema extends DBSchema {
   compras: { key: string; value: Compra };
@@ -14,11 +14,16 @@ interface Esquema extends DBSchema {
   basura: { key: string; value: string };
 }
 
-const VERSION = 2;
+const VERSION = 3;
 const TODO = ['compras', 'archivos', 'sinc', 'remotos', 'basura', 'varios'] as const;
 type Tx = IDBPTransaction<Esquema, typeof TODO, 'readwrite'>;
 
 const sincNueva = (id: string): Sinc => ({ id, drive: null, marca: null, enviando: null, pendiente: true, borrada: null, conflicto: null });
+
+/** Pone lo que añadió la versión 3 a una compra guardada antes. */
+function conIncidencias(c: Compra): Compra {
+  return { ...c, productos: c.productos.map((p) => ({ ...p, incidencias: p.incidencias ?? [], reparaciones: p.reparaciones.map((r) => ({ ...reparacionVacia(r.desde), ...r })) })) };
+}
 
 /**
  * Para cambiar la estructura: sube VERSION y añade otro `if (desde < N)`.
@@ -40,6 +45,17 @@ export function abrirAlmacenLocal(nombre = 'archivo-compras'): AlmacenLocal {
           d.createObjectStore('basura');
           // Lo que ya había en el dispositivo está sin subir.
           for (const c of await tx.objectStore('compras').getAll()) if (!c.prueba) await tx.objectStore('sinc').put(sincNueva(c.id));
+        }
+        if (desde > 0 && desde < 3) {
+          const compras = tx.objectStore('compras');
+          for (const c of await compras.getAll()) await compras.put(conIncidencias(c));
+          const b = (await tx.objectStore('varios').get('borrador')) as Borrador | undefined;
+          if (b) await tx.objectStore('varios').put({ ...b, compra: conIncidencias(b.compra) }, 'borrador');
+          const sinc = tx.objectStore('sinc');
+          for (const s of await sinc.getAll()) {
+            const compra = s.conflicto?.sobre.compra;
+            if (compra) await sinc.put({ ...s, conflicto: { ...s.conflicto!, sobre: { ...s.conflicto!.sobre, compra: conIncidencias(compra) } } });
+          }
         }
       },
       // Otra ventana con una versión más nueva necesita actualizar la base.
@@ -159,6 +175,12 @@ export function abrirAlmacenLocal(nombre = 'archivo-compras'): AlmacenLocal {
       if (b) await (await db()).put('varios', b, 'borrador');
       else await (await db()).delete('varios', 'borrador');
     },
+    async remitente() {
+      return ((await (await db()).get('varios', 'remitente')) as Remitente | undefined) ?? { nombre: '', contacto: '' };
+    },
+    async guardarRemitente(r) {
+      await (await db()).put('varios', r, 'remitente');
+    },
 
     async sincs() {
       return (await db()).getAll('sinc');
@@ -252,7 +274,7 @@ export function abrirAlmacenLocal(nombre = 'archivo-compras'): AlmacenLocal {
         await tx.objectStore('sinc').clear();
         await tx.objectStore('remotos').clear();
         await tx.objectStore('basura').clear();
-        for (const k of ['cuenta', 'carpeta', 'ultima']) await tx.objectStore('varios').delete(k);
+        for (const k of ['cuenta', 'carpeta', 'ultima', 'remitente']) await tx.objectStore('varios').delete(k);
       });
     },
     async leerVario<T>(clave: string) {

@@ -33,7 +33,16 @@ function datos(c: Compra): Map<string, string> {
     m.set(k('Categoría'), p.categoria);
     m.set(k('Número de serie'), p.serie);
     m.set(k('Notas'), p.notas);
-    m.set(k('Reparaciones'), p.reparaciones.map((r) => `${fecha(r.desde)} a ${r.hasta ? fecha(r.hasta) : 'hoy'}`).join(', '));
+    m.set(k('Reparaciones'), p.reparaciones.map((r) => `${fecha(r.desde)} a ${r.hasta ? fecha(r.hasta) : 'hoy'}, ${r.enGarantia ? 'en garantía' : 'pagada'}${r.notas && ` (${r.notas})`}`).join('; '));
+    p.incidencias.forEach((x, n) => m.set(k(`Fallo ${n + 1}`), [
+      `${fecha(x.visto)}: ${x.problema || 'devolución'}`,
+      `pides ${x.pide}, con ${x.base}${x.motivo ? `, ${x.motivo}` : ''}`,
+      x.enviada && `enviada el ${fecha(x.enviada)}`,
+      ...x.notas.map((y) => `${fecha(y.fecha)}: ${y.texto}`),
+      x.cerrada && `cerrada el ${fecha(x.cerrada.fecha)}, ${x.cerrada.resultado}`,
+      `${x.archivos.length} archivos`,
+      x.carta && `carta: ${x.carta}`,
+    ].filter(Boolean).join('. ')));
     m.set(k('Devolución corregida'), fecha(p.correcciones.devolucion));
     m.set(k('Garantía corregida'), fecha(p.correcciones.garantia));
     m.set(k('Documentos'), cuantos(p.docs.garantia.length + p.docs.montaje.length + p.docs.uso.length, 'archivo', 'archivos'));

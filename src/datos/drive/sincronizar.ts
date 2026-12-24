@@ -210,6 +210,7 @@ function nombresDeArchivos(c: Compra): Map<string, string> {
     const nombre = p.nombre.slice(0, 60);
     if (p.foto) meter([p.foto], `${nombre}, foto`);
     for (const d of DOCS) if (d.tipo !== 'ticket') meter(p.docs[d.tipo], `${nombre}, ${d.nombre.toLowerCase()}`);
+    for (const i of p.incidencias) meter(i.archivos, `${nombre}, reclamación ${i.visto}`);
   }
   return n;
 }

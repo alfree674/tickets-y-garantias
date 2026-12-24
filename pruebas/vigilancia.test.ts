@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { leerVigilancia } from '../src/datos/vigilancia';
+import { REGLAS_RECLAMAR } from '../src/reglas/reclamar';
 import { REGLAS, reglasSinComprobar } from '../src/reglas/plazos';
 import { comparar, diferencia, huella, leerArticulos, leerDerogacion, leerDirectiva, type Foto, type Vigilado } from '../vigilancia/boe';
 import { GitHub } from '../vigilancia/github';
@@ -73,7 +74,7 @@ describe('texto revisado que se guarda en el repositorio', () => {
   const f: Foto = leer('../vigilancia/referencia.json');
   const v: Vigilado = leer('../vigilancia/vigilado.json');
   it('incluye los artículos de los que sale cada regla', () => {
-    for (const r of REGLAS) {
+    for (const r of [...REGLAS, ...REGLAS_RECLAMAR]) {
       expect(r.articulos.length).toBeGreaterThan(0);
       for (const a of r.articulos) expect(f.articulos.map((x) => x.id)).toContain(a);
       expect(r.fuente).toContain(v.norma);
@@ -84,6 +85,11 @@ describe('texto revisado que se guarda en el repositorio', () => {
     expect(t('a120')).toContain('tres años desde la entrega en el caso de bienes o de dos años en el caso de contenidos o servicios digitales');
     expect(t('a120')).toContain('no podrá ser inferior a un año desde la entrega');
     expect(t('a102')).toContain('catorce días naturales');
+    expect(t('a21')).toContain('en el plazo máximo de quince días desde la presentación de la reclamación');
+    expect(t('a107')).toContain('antes de que hayan transcurrido 14 días naturales');
+    expect(t('a121')).toContain('en los dos años siguientes a la entrega del bien o en el año siguiente al suministro');
+    expect(t('a122')).toContain('Durante el año posterior a la entrega del bien');
+    expect(t('a124')).toContain('cinco años desde la manifestación');
   });
 });
 

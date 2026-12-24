@@ -8,9 +8,12 @@ import { Ajustes } from './Ajustes';
 import { Conflicto } from './Conflicto';
 import { Ctx, type Contexto } from './contexto';
 import { Documento } from './Documento';
+import { Fallo } from './Fallo';
 import { Ficha } from './Ficha';
 import { Formulario } from './Formulario';
 import { Inicio } from './Inicio';
+import { Reclamacion } from './Reclamacion';
+import { ValorTotal } from './Valor';
 
 function useRuta(): string[] {
   const leer = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -103,9 +106,11 @@ export function App({ nube }: { nube: Nube }) {
     [almacen, nube, estado, compras, hoy, vigilancia, recargar, avisar],
   );
 
-  const [pagina, a, b, d] = ruta;
+  const [pagina, a, b, d, e] = ruta;
   const compra = ctx.compras.find((c) => c.id === a);
   const producto = compra?.productos.find((p) => p.id === b);
+
+  const incidencia = producto?.incidencias.find((i) => i.id === (pagina === 'documento' ? e : d));
 
   const clave = ruta.join('/');
   useEffect(() => {
@@ -121,6 +126,11 @@ export function App({ nube }: { nube: Nube }) {
   else if (pagina === 'conflicto' && a) vista = <Conflicto key={a} id={a} />;
   else if (pagina === 'editar' && compra) vista = <Formulario key={compra.id} compra={compra} />;
   else if (pagina === 'producto' && compra && producto) vista = <Ficha key={producto.id} compra={compra} producto={producto} />;
+  else if (pagina === 'valor') vista = <ValorTotal />;
+  else if (pagina === 'fallo' && compra && producto && !d) vista = <Fallo key={clave} compra={compra} producto={producto} />;
+  else if (pagina === 'fallo' && compra && producto && incidencia && e === 'editar') vista = <Fallo key={clave} compra={compra} producto={producto} incidencia={incidencia} />;
+  else if (pagina === 'fallo' && compra && producto && incidencia) vista = <Reclamacion key={clave} compra={compra} producto={producto} incidencia={incidencia} />;
+  else if (pagina === 'documento' && compra && producto && d === 'fallo' && incidencia) vista = <Documento key={clave} compra={compra} producto={producto} tipo="fallo" incidencia={incidencia.id} />;
   else if (pagina === 'documento' && compra && producto && ['ticket', 'garantia', 'montaje', 'uso'].includes(d)) vista = <Documento key={clave} compra={compra} producto={producto} tipo={d as never} />;
   else
     vista = (

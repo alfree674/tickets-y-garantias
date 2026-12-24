@@ -2,22 +2,15 @@ import { useState } from 'preact/hooks';
 import { ANTELACION, enlaceGoogle, hacerIcs, vencimientos, type Vencimiento } from '../datos/calendario';
 import type { Compra, Producto } from '../datos/modelo';
 import { textoFecha, type Fecha } from '../reglas/fechas';
+import { compartir, descargar, sePuedeCompartir } from './compartir';
 import { useApp } from './contexto';
 import { cuantos, Dialogo } from './piezas';
 
 /** En el móvil abre el menú de compartir si admite el archivo; si no, lo descarga. */
 async function entregar(lista: Vencimiento[], hoy: Fecha, nombre: string) {
   const archivo = new File([hacerIcs(lista, hoy)], nombre, { type: 'text/calendar' });
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [archivo] })) {
-    try {
-      return await navigator.share({ files: [archivo] });
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return;
-    }
-  }
-  const url = URL.createObjectURL(archivo);
-  Object.assign(document.createElement('a'), { href: url, download: nombre }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  if (sePuedeCompartir([archivo]) && (await compartir({ files: [archivo] }))) return;
+  descargar(archivo);
 }
 
 const AVISO = `Avisa ${ANTELACION.devolucion} días antes de acabar la devolución, ${ANTELACION.garantia} antes de acabar la garantía y el último día.`;

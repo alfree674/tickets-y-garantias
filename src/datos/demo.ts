@@ -1,7 +1,7 @@
 /** Compras inventadas. Las fechas se calculan desde hoy para que siempre haya algo que vence. */
 import { sumarDias, sumarMeses, type Fecha } from '../reglas/fechas';
 import type { Almacen } from './almacen';
-import { compraVacia, nuevoId, productoVacio, type Archivo, type Compra, type Producto, type TipoDocProducto } from './modelo';
+import { compraVacia, incidenciaVacia, nuevoId, productoVacio, reparacionVacia, type Archivo, type Compra, type Producto, type TipoDocProducto } from './modelo';
 
 type Datos = Partial<Omit<Producto, 'foto' | 'docs'>> & { img?: string; docs?: Partial<Record<TipoDocProducto, number>> };
 
@@ -44,6 +44,9 @@ export async function cargarDemo(almacen: Almacen, hoy: Fecha): Promise<void> {
   const taladro = sumarDias(sumarMeses(hoy, -36), -33);
   const cafetera = sumarMeses(hoy, -19);
 
+  const averia = { ...incidenciaVacia(sumarDias(hoy, -9)), problema: 'Pierde agua por debajo y no llega a calentar.', base: 'legal' as const, enviada: sumarDias(hoy, -8), carta: 'Carta de ejemplo.', notas: [{ fecha: sumarDias(hoy, -7), texto: 'Responden que la lleve a la tienda.' }] };
+  const sinRespuesta = { ...incidenciaVacia(sumarDias(hoy, -21)), problema: 'El auricular izquierdo se oye muy bajo.', base: 'legal' as const, enviada: sumarDias(hoy, -20), carta: 'Carta de ejemplo.' };
+
   const lista = await Promise.all([
     nueva({ tienda: 'Casa Norte', canal: 'online', fecha: sumarDias(hoy, -11) }, [
       { nombre: 'Estantería metálica', img: 'estanteria', centimos: 14900, categoria: 'Muebles', entrega: sumarDias(hoy, -8), docs: { garantia: 2, montaje: 3 } },
@@ -52,13 +55,13 @@ export async function cargarDemo(almacen: Almacen, hoy: Fecha): Promise<void> {
       { nombre: 'Lámpara de mesa', img: 'lampara', centimos: 3990, categoria: 'Hogar', docs: { montaje: 2 } },
     ]),
     nueva({ tienda: 'Electro Sur', canal: 'online', fecha: sumarDias(casi3, -3) }, [
-      { nombre: 'Auriculares', img: 'auriculares', centimos: 8900, categoria: 'Electrónica', entrega: casi3, serie: 'AU-20418', docs: { garantia: 1, uso: 2 } },
+      { nombre: 'Auriculares', img: 'auriculares', centimos: 8900, categoria: 'Electrónica', entrega: casi3, serie: 'AU-20418', incidencias: [sinRespuesta], docs: { garantia: 1, uso: 2 } },
     ]),
     nueva({ tienda: 'Electro Sur', fecha: sumarMeses(hoy, -21), condiciones: { ...sinSaber, garantiaMeses: 24, texto: 'Garantía de 24 meses.', consultadas: sumarMeses(hoy, -21) } }, [
       { nombre: 'Lavadora 8 kg', img: 'lavadora', centimos: 42900, categoria: 'Electrodomésticos', serie: 'LV8-55120', docs: { garantia: 2, montaje: 2, uso: 1 } },
     ]),
     nueva({ tienda: 'Hogar 21', fecha: cafetera }, [
-      { nombre: 'Cafetera exprés', img: 'cafetera', centimos: 21900, categoria: 'Electrodomésticos', reparaciones: [{ desde: sumarDias(hoy, -6), hasta: null }], docs: { garantia: 2, uso: 1 } },
+      { nombre: 'Cafetera exprés', img: 'cafetera', centimos: 21900, categoria: 'Electrodomésticos', incidencias: [averia], reparaciones: [{ ...reparacionVacia(sumarDias(hoy, -6)), incidencia: averia.id }], docs: { garantia: 2, uso: 1 } },
     ]),
     nueva({ tienda: 'Electro Sur', canal: 'online', fecha: sumarMeses(hoy, -4) }, [
       { nombre: 'Portátil 14 pulgadas', img: 'portatil', centimos: 89900, categoria: 'Electrónica', entrega: sumarDias(sumarMeses(hoy, -4), 2), comercial: { meses: 48, quien: 'la marca' }, docs: { garantia: 1, uso: 1 } },
