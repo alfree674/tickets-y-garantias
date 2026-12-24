@@ -7,7 +7,7 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 | 1. Diseño | Hecha. Elegida la versión A, «Catálogo» |
 | 2. Base | Hecha el 23 dic 2026. Pendiente de que el dueño la pruebe en su móvil |
 | 3. Google Drive | Hecha. Conectada y comprobada por el dueño con su cuenta el 24 dic 2026, siguiendo [esta guía](docs/google-cloud.md) |
-| 4. Lectura de tickets | Hecha el 23 dic 2026 con tickets inventados. **Falta probarla con tickets de verdad** |
+| 4. Lectura de tickets | Hecha el 23 dic 2026. Corregida el 24 con el primer ticket real, que salía mal. Falta probarla con más |
 | 5. Calendario y vigilancia de la ley | Hecha el 24 dic 2026. **Falta probar el calendario en un móvil real** |
 | 6. Reclamaciones, reparaciones y extras | Hecha el 24 dic 2026. **Falta que el dueño lea las cartas y pruebe a compartirlas en su móvil** |
 
@@ -70,6 +70,8 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 - **«Online» y el plazo de devolución salen sin marcar,** porque cambian los plazos y las condiciones las pone el usuario.
 - **Con más de 6 productos no se marca ninguno.** En la compra del súper casi nunca se quiere guardar todo.
 - **La suma y el total comprueban la lectura.** Si no cuadran, se lee la foto otra vez de otra manera. Una coma perdida solo se corrige si así cuadra. Si sigue sin cuadrar, se avisa.
+- **Lo primero es separar el papel de lo que hay debajo.** El papel es liso y la tela o la madera no. Sin eso, la trama de una tela se lee como letras. Después se recorta, se endereza por las propias letras y se lleva la letra a un tamaño y un negro fijos (`imagen.ts`).
+- **Se lee la foto original mientras la app sigue abierta,** porque tiene más detalle que la copia comprimida que se guarda.
 - **Los PDF con texto no pasan por el OCR,** así que son exactos. De un PDF se leen 5 páginas como mucho.
 - **Las tiendas conocidas están en un archivo de datos** (`tiendas.json`), y las de compras anteriores cuentan también.
 
@@ -120,7 +122,7 @@ Pendiente:
 
 - **Drive:** el dueño comprobó con su cuenta la guía completa. Los fallos raros (conexión cortada a media subida, Drive lleno, cambios a la vez en dos dispositivos) solo se han probado con un Drive simulado (`pruebas/drive-falso.ts`).
 - **iPhone con la app instalada:** hay informes contradictorios sobre si Google deja entrar desde ahí. Si no deja, hay que usarla en Safari. En iPhone, Safari y la app instalada no comparten datos: cada uno se conecta aparte.
-- **Lectura sin probar con tickets reales.** Con 32 fotos simuladas de 10 tickets inventados, algunas muy torcidas y con sombra, acertó 257 de 275 datos. Las reglas se ajustaron con esas mismas fotos, así que con tickets reales acertará menos.
+- **Lectura probada con un solo ticket real,** sobre una tela: 8 productos de 8 con su precio. Con 32 fotos simuladas de 10 tickets inventados acertó 269 de 275 datos, pero las reglas se ajustaron con ellas. Los nombres pueden salir con alguna letra cambiada, y el nombre de la tienda es lo que peor se lee.
 - El papel arrugado, el térmico muy borrado y la letra a mano no se han probado. El lector no entiende la letra a mano.
 - El lector tarda de 1 a 5 segundos en el ordenador de pruebas. En un móvil tardará más; está sin medir.
 - **Calendario sin probar en móviles reales.** El archivo se ha validado con un lector de calendarios independiente (ical.js), pero no se ha importado en Google ni en Apple. En iPhone con la app instalada puede no abrirse el archivo: hay informes de fallos. El enlace a Google Calendar es la alternativa.
@@ -140,7 +142,7 @@ Pendiente:
 
 ## Siguiente paso
 
-1. Probar la lectura con varios tickets reales de tiendas distintas. Los que fallen, convertirlos en pruebas con datos cambiados.
+1. Probar la lectura con más tickets reales de tiendas distintas. Los que fallen, convertirlos en pruebas con datos cambiados.
 2. Probar en el móvil «Añadir al calendario» desde una ficha, con una compra de prueba.
 3. Preparar una reclamación con una compra de prueba, leer la carta y probar a compartirla en el móvil.
 4. No quedan fases del encargo. Lo que falta es probar con datos reales y corregir lo que salga.

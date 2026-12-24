@@ -1,7 +1,7 @@
 /** Reconoce el texto de una imagen con Tesseract, dentro del dispositivo. */
 import { createWorker, PSM, type Worker } from 'tesseract.js';
 import { asegurar, nucleo, ruta } from './archivos';
-import { aGris, inclinacion, limpiar } from './imagen';
+import { aGris, limpiar, postura, type Postura } from './imagen';
 import { enLineas, type Linea, type Palabra } from './lineas';
 
 export interface Lector {
@@ -39,9 +39,9 @@ export async function abrirLector(alBajar: (parte: number) => void, corte: Abort
     cerrar: () => void w.terminate(),
     async leer(imagen, alAvanzar, otra = false) {
       await w.setParameters({ tessedit_pageseg_mode: otra ? PSM.SINGLE_COLUMN : PSM.SINGLE_BLOCK });
-      const { limpia, dePie, tumbado } = await preparar(imagen);
+      const { limpia, dePie, tumbado, letra } = await preparar(imagen, otra ? 2_600_000 : 5_000_000);
       const probar = async (giro: number, trozo?: number) => {
-        const l = colocar(limpia, giro, giro % 180 ? tumbado : dePie, trozo, otra ? 1200 : 1500);
+        const l = colocar(limpia, giro, giro % 180 ? tumbado : dePie, trozo, letra, otra ? OTRA_LETRA : LETRA);
         const p = await pasada(l);
         l.width = l.height = 0;
         return p;
@@ -68,6 +68,10 @@ export async function abrirLector(alBajar: (parte: number) => void, corte: Abort
   };
 }
 
+/** Alto en píxeles al que se llevan las letras. Tesseract falla si son muy pequeñas y también si son muy grandes. */
+const LETRA = 32;
+const OTRA_LETRA = 24;
+
 function nuevoLienzo(ancho: number, alto: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const l = document.createElement('canvas');
   l.width = Math.max(1, Math.round(ancho));
@@ -80,14 +84,12 @@ function nuevoLienzo(ancho: number, alto: number): [HTMLCanvasElement, CanvasRen
 }
 
 /** Gira, endereza y amplía la foto limpia. Con `trozo`, solo la franja central de ese alto. */
-function colocar(limpia: HTMLCanvasElement, giro: number, torcido: number, trozo = 1, objetivo = 1500): HTMLCanvasElement {
+function colocar(limpia: HTMLCanvasElement, giro: number, torcido: number, trozo: number | undefined, letra: number | null, objetivo: number): HTMLCanvasElement {
   const r = ((giro - torcido) * Math.PI) / 180;
   const s = Math.abs(Math.sin(r)), c = Math.abs(Math.cos(r));
-  const papel = giro % 180 ? limpia.height : limpia.width;
-  // Letra pequeña: Tesseract acierta más si se amplía.
-  const escala = Math.min(2.5, (objetivo < 1500 ? objetivo / papel : Math.max(1, objetivo / papel)), Math.sqrt(9_000_000 / (limpia.width * limpia.height)));
+  const escala = Math.min(4, letra ? objetivo / letra : 1500 / (giro % 180 ? limpia.height : limpia.width), Math.sqrt(9_000_000 / (limpia.width * limpia.height)));
   const margen = 20;
-  const [l, ctx] = nuevoLienzo((limpia.width * c + limpia.height * s) * escala + margen * 2, (limpia.width * s + limpia.height * c) * escala * trozo + margen * 2);
+  const [l, ctx] = nuevoLienzo((limpia.width * c + limpia.height * s) * escala + margen * 2, (limpia.width * s + limpia.height * c) * escala * (trozo ?? 1) + margen * 2);
   ctx.translate(l.width / 2, l.height / 2);
   ctx.rotate(r);
   ctx.scale(escala, escala);
@@ -95,16 +97,21 @@ function colocar(limpia: HTMLCanvasElement, giro: number, torcido: number, trozo
   return l;
 }
 
-async function preparar(imagen: Blob | HTMLCanvasElement): Promise<{ limpia: HTMLCanvasElement; dePie: number; tumbado: number }> {
+async function preparar(imagen: Blob | HTMLCanvasElement, puntos: number): Promise<Postura & { limpia: HTMLCanvasElement }> {
   const mapa = imagen instanceof Blob ? await createImageBitmap(imagen, { imageOrientation: 'from-image' }) : imagen;
-  const [l, ctx] = nuevoLienzo(mapa.width, mapa.height);
-  ctx.drawImage(mapa, 0, 0);
+  // Más detalle ayuda con la letra pequeña, pero también mete más ruido y gasta memoria del móvil.
+  const e = Math.min(1, Math.sqrt(puntos / (mapa.width * mapa.height)));
+  const [l, ctx] = nuevoLienzo(mapa.width * e, mapa.height * e);
+  ctx.drawImage(mapa, 0, 0, l.width, l.height);
   if ('close' in mapa) mapa.close();
   const g = limpiar(aGris(ctx.getImageData(0, 0, l.width, l.height).data, l.width, l.height));
   l.width = g.ancho;
   l.height = g.alto;
+  const p = postura(g);
+  // Se lleva la letra a negro. Si no, junto a un código de barras Tesseract la toma por fondo.
+  const fuerza = 255 / Math.max(60, 255 - p.gris);
   const px = ctx.createImageData(g.ancho, g.alto);
-  for (let i = 0, j = 0; i < g.datos.length; i++, j += 4) { px.data[j] = px.data[j + 1] = px.data[j + 2] = g.datos[i]; px.data[j + 3] = 255; }
+  for (let i = 0, j = 0; i < g.datos.length; i++, j += 4) { px.data[j] = px.data[j + 1] = px.data[j + 2] = 255 - (255 - g.datos[i]) * fuerza; px.data[j + 3] = 255; }
   ctx.putImageData(px, 0, 0);
-  return { limpia: l, ...inclinacion(g) };
+  return { limpia: l, ...p };
 }

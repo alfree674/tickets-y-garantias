@@ -85,6 +85,7 @@ function Revisar({ lectura: l, texto, compra: c, fechaTocada, usar, cerrar }: { 
         {l.online && c.canal !== 'online' && c.vendedor === 'profesional' && <Dato marcado={e.online} alMarcar={(online) => poner({ online })} que="Compra" valor="Online" nota="Habla de un pedido o un envío. Márcalo solo si no fuiste a la tienda, porque cambia el plazo." />}
         {l.devolucion && <Dato marcado={e.devolucion} alMarcar={(devolucion) => poner({ devolucion })} que="Devolución" valor={`${l.devolucion.dias} días`} nota={`Pone: «${l.devolucion.texto}»`} />}
       </div>
+      {l.avisos.map((t) => <p class="discrepancia" key={t}>{t}</p>)}
       {l.productos.length > 0 ? (
         <fieldset class="leido">
           <legend>Productos</legend>
@@ -94,7 +95,6 @@ function Revisar({ lectura: l, texto, compra: c, fechaTocada, usar, cerrar }: { 
           ))}
         </fieldset>
       ) : <p>No se ha encontrado ningún producto. Escríbelo a mano.</p>}
-      {l.avisos.map((t) => <p class="discrepancia" key={t}>{t}</p>)}
       <details>
         <summary>Ver todo el texto</summary>
         <pre>{texto}</pre>
