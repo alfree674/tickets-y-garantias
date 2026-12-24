@@ -75,7 +75,6 @@ Si cambia la ley:
 2. Añade una regla nueva con otro `id`, el mismo `tipo` y su `vigenteDesde`.
 3. Actualiza en `pruebas/plazos.test.ts` la prueba «valores aprobados» y añade un caso con la fecha del cambio.
 4. Ejecuta `npm test`.
-
 5. Da el texto por revisado, como se explica abajo.
 
 ### Vigilancia de la ley
