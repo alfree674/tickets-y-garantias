@@ -81,12 +81,13 @@ describe('garantía', () => {
   it('aplica la regla de la fecha de compra, no la de entrega', () => {
     expect(gar(compra({ fecha: '2022-01-01' })).fecha).toBe('2025-01-01');
     const antes = gar(compra({ fecha: '2021-12-31' }, { entrega: '2022-01-10' }));
-    expect(antes.fecha).toBeNull();
-    expect(antes.notas.join()).toContain('pendiente de aprobar');
+    expect(antes.fecha).toBe('2024-01-10');
   });
-  it('la regla anterior a 2022 daría 2 años si se aprueba', () => {
-    const c = compra({ fecha: '2021-12-31' });
-    expect(plazoGarantia(c, c.productos[0], HOY, REGLAS.map((r) => ({ ...r, aprobada: true }))).fecha).toBe('2023-12-31');
+  it('una regla sin aprobar no se aplica', () => {
+    const c = compra();
+    const p = plazoGarantia(c, c.productos[0], HOY, REGLAS.map((r) => ({ ...r, aprobada: false })));
+    expect(p.fecha).toBeNull();
+    expect(p.notas.join()).toContain('pendiente de aprobar');
   });
   it('digital: 2 años', () => expect(gar(compra({}, { clase: 'digital' })).fecha).toBe('2028-12-15'));
   it('entre particulares: ninguna, salvo garantía comercial', () => {
@@ -195,7 +196,7 @@ describe('archivo de reglas', () => {
   });
   it('valores aprobados: cambiarlos exige su visto bueno', () => {
     const v = Object.fromEntries(REGLAS.filter((r) => r.aprobada).map((r) => [r.id, `${r.cantidad} ${r.unidad}`]));
-    expect(v).toEqual({ 'garantia-nuevo-2022': '36 meses', 'garantia-segunda-mano-2022': '36 meses', 'garantia-digital-2022': '24 meses', 'desistimiento-2014': '14 dias' });
+    expect(v).toEqual({ 'garantia-nuevo-2007': '24 meses', 'garantia-nuevo-2022': '36 meses', 'garantia-segunda-mano-2022': '36 meses', 'garantia-digital-2022': '24 meses', 'desistimiento-2014': '14 dias' });
   });
   it('avisa si pasan más de 6 meses sin comprobarlas', () => {
     expect(reglasSinComprobar('2027-06-23')).toBe(false);

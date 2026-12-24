@@ -165,7 +165,7 @@ export function plazoGarantia(c: Compra, p: Producto, hoy: Fecha, reglas = REGLA
     if (!regla) {
       notas.push(
         pendiente
-          ? 'Compra anterior a 2022: su regla está pendiente de aprobar. Pon la fecha a mano.'
+          ? 'La regla para esa fecha de compra está pendiente de aprobar. Pon la fecha a mano.'
           : 'No hay regla de garantía para esa fecha de compra. Pon la fecha a mano.',
       );
     } else {

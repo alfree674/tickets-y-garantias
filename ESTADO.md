@@ -106,9 +106,10 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 
 Contrastadas el 23 dic 2026 con el texto consolidado del BOE (actualizado el 25 nov 2026), artículos 102 a 104, 120, 122 y el antiguo 123. Coinciden con el encargo.
 
+El 24 dic 2026 el dueño aprobó aplicar 2 años a lo comprado nuevo antes de 2022 (`garantia-nuevo-2007`). Segunda mano y digital de antes de 2022 no tienen regla: salen sin fecha y se puede poner a mano. Para esas compras, «Algo falla» no ofrece la garantía legal: entonces solo se podía reclamar durante 3 años desde la entrega (antiguo art. 123.3), y ya han pasado.
+
 Pendiente:
 
-- **Aprobar o no** la regla de 2 años para productos nuevos comprados antes de 2022 (`garantia-nuevo-2007`). Está en el archivo, pero no se aplica: esas compras salen sin fecha de garantía legal.
 - **Falta un caso:** si un vendedor va a tu casa sin que lo pidas, o te vende en una excursión, son 30 días para devolver y no 14 (art. 102.1). La app no lo distingue; se puede corregir la fecha a mano.
 - **Real Decreto-ley 44/2026,** en vigor el 25 ene 2027: en los artículos vigilados cambia el 92 y el 93, solo para servicios financieros, y añade el 106 bis. No cambia ningún plazo de la app. Ya está en el texto de referencia, así que no volverá a avisar.
 - **Revisar los plazos que se usan al reclamar,** añadidos en la fase 6 y contrastados con el BOE el 24 dic 2026. No cambian ninguna regla anterior ni mueven ninguna fecha de la ficha. Se ven en Ajustes: 15 días para contestar (art. 21.3), 1 año si vuelve el mismo fallo tras repararlo (art. 122.3), 2 años en los que se presume que el defecto venía de origen, 1 en digital (art. 121), 5 años para reclamar (art. 124) y 14 días para devolver el dinero de una compra a distancia (art. 107). El artículo 21 se vigila también desde ahora.
