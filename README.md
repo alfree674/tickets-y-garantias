@@ -4,7 +4,7 @@ App web para guardar compras con la foto del ticket. Dice hasta cuándo se puede
 
 **Abrirla:** https://alfree674.github.io/tickets-y-garantias/
 
-> Versión en desarrollo. Guarda en tu Google Drive cuando se configura siguiendo [esta guía](docs/google-cloud.md). Hasta entonces los datos están solo en el navegador: úsala con datos inventados.
+> Guarda los datos en el Google Drive de quien la usa. Para publicar tu propia copia hace falta crear un acceso en Google con [esta guía](docs/google-cloud.md).
 
 ![Pantalla principal en el móvil](docs/inicio-movil.png)
 
