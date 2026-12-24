@@ -3,6 +3,7 @@ import { archivosDe, DOCS, type Archivo, type Compra, type Producto, type TipoDo
 import { escribirPrecio } from '../datos/texto';
 import { esFecha, textoFecha, type Fecha } from '../reglas/fechas';
 import { REGLAS, situacion, type Origen, type Plazo } from '../reglas/plazos';
+import { AlCalendario } from './Calendario';
 import { useApp, volver } from './contexto';
 import { cuantos, Dialogo, Elegir, etiqueta, Flecha, Foto, Hoja, Mas } from './piezas';
 
@@ -88,6 +89,7 @@ export function Ficha({ compra: c, producto: p }: { compra: Compra; producto: Pr
         </p>
         <FilaPlazo key={`d${c.rev}`} titulo="Devolución" plazo={s.devolucion} hoy={hoy} corregir={(f) => cambiar((x) => { x.correcciones.devolucion = f; })} />
         <FilaPlazo key={`g${c.rev}`} titulo="Garantía" plazo={s.garantia} hoy={hoy} pausa={s.estado === 'reparacion'} corregir={(f) => cambiar((x) => { x.correcciones.garantia = f; })} />
+        <AlCalendario compra={c} producto={p} />
 
         <ul class="docs">
           {DOCS.map(({ tipo, nombre }) => {

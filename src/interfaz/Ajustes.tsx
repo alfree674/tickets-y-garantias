@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'preact/hooks';
 import { cargarDemo } from '../datos/demo';
 import { maxFecha, textoFecha } from '../reglas/fechas';
-import { cantidadTexto, REGLAS, reglasSinComprobar } from '../reglas/plazos';
+import { cantidadTexto, REGLAS } from '../reglas/plazos';
+import { AvisoLey } from './AvisoLey';
+import { CalendarioAjustes } from './Calendario';
 import { useApp, volver } from './contexto';
 import { Copias } from './Copias';
 import { EstadoDrive } from './EstadoDrive';
 import { cuantos, Dialogo, Flecha } from './piezas';
 
 export function Ajustes() {
-  const { almacen, compras, hoy, recargar, avisar } = useApp();
+  const { almacen, compras, hoy, vigilancia, recargar, avisar } = useApp();
   const [borrando, setBorrando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   useEffect(() => { document.title = 'Ajustes, Archivo'; }, []);
   const prueba = compras.filter((c) => c.prueba).length;
-  const ultima = maxFecha(...REGLAS.map((r) => r.ultimaComprobacion));
+  const ultima = maxFecha(vigilancia?.fecha ?? '', ...REGLAS.map((r) => r.ultimaComprobacion));
   return (
     <main class="ajustes">
       <header class="cabecera">
@@ -22,10 +24,11 @@ export function Ajustes() {
       </header>
       <DriveAjustes />
       <Copias />
+      <CalendarioAjustes />
       <section>
         <h2>Plazos legales</h2>
-        <p>Son orientativos y valen para España. Comprobados por última vez el {textoFecha(ultima)}.</p>
-        {reglasSinComprobar(hoy) && <p class="discrepancia">Hace más de 6 meses que no se comprueban. Puede que la ley haya cambiado.</p>}
+        <p>Son orientativos y valen para España. Comparados con el texto oficial por última vez el {textoFecha(ultima)}. Se hace cada mes.</p>
+        <AvisoLey />
         <ul class="reglas">
           {REGLAS.map((r) => (
             <li key={r.id}>

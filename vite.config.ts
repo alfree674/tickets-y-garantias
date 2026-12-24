@@ -17,7 +17,16 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,woff2}'],
         // El lector de tickets no se descarga al instalar, sino al usarlo (src/lectura/archivos.ts).
         globIgnores: ['lector/**'],
-        runtimeCaching: [{ urlPattern: /\/lector\/[^?]+$/, handler: 'CacheFirst', options: { cacheName: 'archivo-lector' } }],
+        runtimeCaching: [
+          { urlPattern: /\/lector\/[^?]+$/, handler: 'CacheFirst', options: { cacheName: 'archivo-lector' } },
+          // Fuera de la instalación: si no, cada comprobación mensual pediría actualizar la app.
+          { urlPattern: /\/vigilancia\.json$/, handler: 'NetworkFirst', options: {
+            cacheName: 'archivo-vigilancia',
+            networkTimeoutSeconds: 8,
+            // Sin conexión y sin haberlo descargado nunca: no es un error, solo no se sabe.
+            plugins: [{ handlerDidError: async () => Response.json(null) }],
+          } },
+        ],
         cleanupOutdatedCaches: true,
       },
       manifest: {

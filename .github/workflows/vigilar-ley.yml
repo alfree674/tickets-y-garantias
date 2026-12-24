@@ -1,0 +1,82 @@
+name: Vigilar la ley
+
+on:
+  schedule:
+    # El día 3 de cada mes por la mañana.
+    - cron: '23 7 3 * *'
+  workflow_dispatch:
+    inputs:
+      codigo:
+        description: 'Código de la incidencia, para dar el cambio por revisado. Vacío: solo comprobar.'
+        required: false
+  push:
+    branches: [main]
+    paths: [vigilancia/**, .github/workflows/vigilar-ley.yml]
+  pull_request:
+    paths: [vigilancia/**, .github/workflows/vigilar-ley.yml]
+
+permissions: {}
+
+concurrency:
+  group: vigilar-ley-${{ github.ref }}
+
+jobs:
+  # En un pull request solo se mira que el BOE responda y se entienda.
+  probar:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node vigilancia/comprobar.ts --solo-mirar
+
+  comprobar:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # apuntar la fecha
+      issues: write # avisar
+      actions: write # publicar la fecha en la app
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node vigilancia/comprobar.ts --revisado="$CODIGO"
+        env:
+          CODIGO: ${{ inputs.codigo }}
+      # Este commit mensual también evita que GitHub apague el horario,
+      # que es lo que hace tras 60 días sin actividad en un repositorio público.
+      - name: Apuntar la fecha y publicarla
+        run: |
+          git add public/vigilancia.json vigilancia/referencia.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Comprobar el texto oficial de la ley'
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run publicar.yml --ref main
+      - name: Avisar de que ha fallado
+        if: failure()
+        run: |
+          gh label create fallo-vigilancia --repo "$GITHUB_REPOSITORY" --color 2a2d30 --description 'La comprobación de la ley no funciona' --force
+          texto="La comprobación mensual de la ley no ha podido terminar. Mientras no funcione, la app no se entera de los cambios.
+
+          Qué ha pasado: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+
+          Si el BOE no respondía, entra ahí y pulsa **Re-run jobs**. Esta incidencia se cierra sola cuando vuelva a funcionar."
+          ya=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label fallo-vigilancia --json number --jq '.[0].number // empty')
+          if [ -n "$ya" ]; then
+            gh issue comment "$ya" --repo "$GITHUB_REPOSITORY" --body "$texto"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title 'No se ha podido comprobar la ley' --body "$texto" --label fallo-vigilancia --assignee "$GITHUB_REPOSITORY_OWNER"
+          fi

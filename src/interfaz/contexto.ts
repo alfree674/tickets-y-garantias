@@ -4,6 +4,7 @@ import type { Almacen } from '../datos/almacen';
 import { SesionCaducada, SinConexion } from '../datos/drive/api';
 import type { EstadoNube, Nube } from '../datos/drive/nube';
 import type { Archivo, Compra } from '../datos/modelo';
+import type { Vigilancia } from '../datos/vigilancia';
 import type { Fecha } from '../reglas/fechas';
 
 export interface Contexto {
@@ -12,6 +13,8 @@ export interface Contexto {
   estado: EstadoNube;
   compras: Compra[];
   hoy: Fecha;
+  /** Última comprobación automática de la ley. Null si no se ha podido descargar nunca. */
+  vigilancia: Vigilancia | null;
   recargar(): Promise<void>;
   /** Guarda y actualiza la lista. Si falla, muestra el motivo y devuelve null. */
   guardar(c: Compra, nuevos?: Archivo[]): Promise<Compra | null>;

@@ -3,6 +3,7 @@ import { cargarDemo } from '../datos/demo';
 import type { Compra, Producto } from '../datos/modelo';
 import { escribirPrecio, normalizar } from '../datos/texto';
 import { situacion, type Estado, type Situacion } from '../reglas/plazos';
+import { AvisoLey } from './AvisoLey';
 import { useApp } from './contexto';
 import { EstadoDrive } from './EstadoDrive';
 import { cuantos, etiqueta, Foto, Mas } from './piezas';
@@ -67,6 +68,7 @@ export function Inicio() {
       </div>
 
       <EstadoDrive />
+      <AvisoLey enInicio />
 
       {filas.length === 0 ? (
         <section class="vacio">

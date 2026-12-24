@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import type { Nube } from '../datos/drive/nube';
 import type { Compra } from '../datos/modelo';
+import { traerVigilancia, type Vigilancia } from '../datos/vigilancia';
 import { hoyLocal } from '../reglas/fechas';
 import { Ajustes } from './Ajustes';
 import { Conflicto } from './Conflicto';
@@ -38,6 +39,7 @@ export function App({ nube }: { nube: Nube }) {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [hoy, setHoy] = useState(hoyLocal);
+  const [vigilancia, setVigilancia] = useState<Vigilancia | null>(null);
   const reloj = useRef(0);
   const { needRefresh: [hayVersion, setHayVersion], updateServiceWorker } = useRegisterSW();
 
@@ -61,6 +63,10 @@ export function App({ nube }: { nube: Nube }) {
     return () => document.removeEventListener('visibilitychange', f);
   }, [recargar]);
 
+  useEffect(() => {
+    void traerVigilancia(hoy).then((v) => v && setVigilancia(v));
+  }, [hoy]);
+
   // La sincronización ha traído cambios.
   useEffect(() => {
     if (estado.version) void recargar();
@@ -79,6 +85,7 @@ export function App({ nube }: { nube: Nube }) {
       estado,
       compras: compras ?? [],
       hoy,
+      vigilancia,
       recargar,
       avisar,
       async guardar(c, nuevos) {
@@ -93,7 +100,7 @@ export function App({ nube }: { nube: Nube }) {
         }
       },
     }),
-    [almacen, nube, estado, compras, hoy, recargar, avisar],
+    [almacen, nube, estado, compras, hoy, vigilancia, recargar, avisar],
   );
 
   const [pagina, a, b, d] = ruta;
