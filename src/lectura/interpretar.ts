@@ -33,8 +33,8 @@ export interface Lectura {
 
 // ---------- Importes ----------
 
-/** Un precio con sus céntimos: 1.234,56, 1234.56, 12,95 €, -3,00. Admite que el OCR ponga O por 0 y l por 1. */
-const IMPORTE = /(?<![\p{L}\d.,])(-\s?)?((?:[\dOo]{1,3}(?:\.[\dOo]{3})+|[\dOolI]{1,6})\s?[,.]\s?[\dOo]{2})(?![\dOo%]|[.,]\d)\s?(-(?!\s?\d))?\s*(?:€|EUR(?:OS)?\b|\([a-z]\)|[A-Z]\b(?!\s*\p{L})|\*)?/gu;
+/** Un precio con sus céntimos: 1.234,56, 1234.56, 12,95 €, -3,00. Admite que el OCR ponga O o U por 0 y l por 1. */
+const IMPORTE = /(?<![\p{L}\d.,])(-\s?)?((?:[\dOo]{1,3}(?:\.[\dOo]{3})+|[\dOolI]{1,6})\s?[,.]\s?[\dOo](?:[\dOo]|U(?!\p{L})))(?![\dOo%]|[.,]\d)\s?(-(?!\s?\d))?\s*(?:€|EUR(?:OS)?\b|\([a-z]\)|[A-Z]\b(?!\s*\p{L})|\*)?/gu;
 
 interface Importe {
   centimos: number;
@@ -49,7 +49,7 @@ function importes(texto: string): Importe[] {
   for (const m of texto.matchAll(IMPORTE)) {
     const crudo = m[2];
     if (!/\d/.test(crudo)) continue;
-    const cifras = crudo.replace(/[Oo]/g, '0').replace(/[lI]/g, '1').replace(/\D/g, '');
+    const cifras = crudo.replace(/[OoU]/g, '0').replace(/[lI]/g, '1').replace(/\D/g, '');
     const signo = m[1] || m[3] ? -1 : 1;
     salida.push({ centimos: signo * Number(cifras), desde: m.index, hasta: m.index + m[0].length });
   }
@@ -190,6 +190,8 @@ const TOTAL = /(?<!sub\s?-?)\bt[o0]t[a4][l1i]\b|a pagar|importe total|total fact
 const NO_PRODUCTO = /\biva\b|\bi\.v\.a|\bigic\b|\bipsi\b|\bbase\b|\bcuota\b|efectivo|metalico|a devolver|entregad|recibid|\bcambio\b|devuelt|tarjeta|\bvisa\b|mastercard|maestro|bizum|paypal|contado|\bpago\b|pagado|redonde|puntos|\bsaldo\b|ahorr|financia|\bimporte\b|\bvale\b|cheque|\btel\b|telef|\bfecha\b|\bcapital\b|registro|canon|ecotasa|\braee\b/;
 /** El pago va después de todos los productos. */
 const PAGO = /^\W*(?:tarjeta|efectivo|metalico|visa|mastercard|bizum|entregado|contado)\b/;
+/** Debajo de los productos suele empezar el desglose del IVA, que a veces se lee «IUA» o «TUA». */
+const IVA_INCLUIDO = /^\W*(?:\S{2,3}|i\.v\.a\.?)\s+incluid[oa]\W*$/;
 const DESCUENTO = /\bdto|descuento|\bdesc\b|promo|cupon|oferta|rebaja|bonific/;
 const ENVIO = /gastos de envio|\benvio\b|\bportes\b|transporte|manipulacion/;
 const CABECERA_TABLA = /(?:descripcion|articulo|concepto|producto|denominacion).*(?:importe|precio|pvp|p\.?\s?unit|cant|uds|total|euros?)|(?:cant|uds|unid).*(?:descripcion|articulo|concepto|producto)/;
@@ -208,6 +210,8 @@ function nombreDe(texto: string): string {
     .replace(/^\d{1,3}[.,]?\d{0,3}\s*(?:x|uds?\.?|un\.?)\s+/i, '')
     .replace(/^1\s*(?=\p{L}{3})/u, '')
     .replace(/\s+\d{8,14}$/, '');
+  // «14. TAPA»: el número de la carta o de la referencia.
+  t = t.replace(/^(\d{1,2}\s+)?\d{1,3}\.\s+(?=\p{L}{3})/u, '$1');
   // «2 x» suelto al final, delante del precio.
   t = t.replace(/\s+\d{1,3}\s*(?:x|uds?\.?|un\.?)?\s*$/i, (m, i: number) => (/x|ud|un/i.test(m) || i > 0 && / {2}/.test(m) ? '' : m));
   // Una letra minúscula suelta al final suele ser una mancha.
@@ -222,7 +226,7 @@ function buscarProductos(lineas: Linea[], arriesgar: boolean): { productos: Prod
     return x ? [x] : ps;
   });
   const inicio = n.findIndex((t, i) => CABECERA_TABLA.test(t) && !conPrecio[i].length) + 1;
-  const cierra = (t: string, i: number) => i >= inicio && (TOTAL.test(t) || SUBTOTAL.test(t) || (PAGO.test(t) && conPrecio[i].length > 0)) && !CABECERA_TABLA.test(t);
+  const cierra = (t: string, i: number) => i >= inicio && (TOTAL.test(t) || SUBTOTAL.test(t) || (PAGO.test(t) && conPrecio[i].length > 0) || (IVA_INCLUIDO.test(t) && conPrecio.slice(inicio, i).some((p) => p.length > 0))) && !CABECERA_TABLA.test(t);
   let fin = n.findIndex(cierra);
   if (fin < 0) fin = n.length;
 
@@ -276,9 +280,12 @@ function buscarProductos(lineas: Linea[], arriesgar: boolean): { productos: Prod
     let importe = ultimo.centimos;
     // «1 x 79,99  979,99»: si el importe no casa con la cantidad, se prueba con lo que daría la cuenta.
     const cuenta = ps[0].centimos * cantidad;
-    if (arriesgar && ps.length === 2 && conCantidad && cuenta !== importe) importe = cuenta;
-    if (ps.length > 1 && cantidad > 1 && ps[0].centimos * cantidad === ultimo.centimos) {
-      unidades = cantidad;
+    if (arriesgar && ps.length === 2 && conCantidad && cuenta !== importe) {
+      importe = cuenta;
+      if (cantidad > 1) unidades = cantidad;
+    }
+    if (ps.length > 1 && cantidad > 1 && cuenta === ultimo.centimos) unidades = cantidad;
+    if (unidades > 1) {
       nombre = nombre.replace(new RegExp(`^${cantidad}\\s*(?:x|uds?\\.?)?\\s+`, 'i'), '');
     }
     // «Aspirador 1  129,00  129,00»: la cantidad va entre el nombre y los precios.
@@ -411,7 +418,9 @@ export function interpretar(lineasLeidas: Linea[], opciones: { hoy: Fecha; tiend
   let hallado = buscarProductos(lineas, false);
   // Si no cuadra, se prueban otras lecturas. Solo se aceptan si la suma da un total del ticket.
   const otro = buscarProductos(lineas, true);
-  const buena = totales.flatMap((t) => [{ t, b: hallado }, { t, b: otro }]).find(({ t, b }) => { total = t; return encaje(b) >= 0; });
+  // El último puede ser un renglón del IVA que se ha colado.
+  const sinUltimo = (b: typeof otro) => ({ ...b, productos: b.productos.length > 1 ? b.productos.slice(0, -1) : b.productos });
+  const buena = totales.flatMap((t) => [hallado, otro, sinUltimo(hallado), sinUltimo(otro)].map((b) => ({ t, b }))).find(({ t, b }) => { total = t; return encaje(b) >= 0; });
   total = buena?.t ?? totales[0] ?? null;
   hallado = buena?.b ?? hallado;
   const { productos, envio, rebaja } = hallado;

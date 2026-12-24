@@ -35,6 +35,7 @@ export function limpiar(g: Gris): Gris {
   // Luz del papel en cada cuadrito: un valor alto de su interior, para no contar la tinta.
   const luz = new Uint8ClampedArray(w * h);
   const tinta = new Uint8Array(w * h);
+  const liso = new Uint8Array(w * h);
   const cubos = new Uint32Array(64);
   for (let by = 0; by < h; by++)
     for (let bx = 0; bx < w; bx++) {
@@ -45,13 +46,17 @@ export function limpiar(g: Gris): Gris {
       let quedan = n * 0.2, k = 63;
       while (k > 0 && (quedan -= cubos[k]) > 0) k--;
       luz[by * w + bx] = k * 4 + 2;
+      // El papel es liso: aunque lleve letra, casi todo el cuadrito tiene la misma luz. Una tela o una veta, no.
+      let bajo = n * 0.3, k30 = 0;
+      while (k30 < k && (bajo -= cubos[k30]) > 0) k30++;
+      if (k30 >= k * 0.8 - 2) liso[by * w + bx] = 1;
       // Hay tinta si una parte pequeña del cuadrito es mucho más oscura que el resto.
       let oscuros = 0;
       for (let q = 0; q < Math.min(k * 0.62, k - 10); q++) oscuros += cubos[q];
       if (oscuros > n * 0.02 && oscuros < n * 0.5) tinta[by * w + bx] = 1;
     }
 
-  const papel = buscarPapel(luz, tinta, w, h);
+  const papel = buscarPapel(luz, tinta, liso, w, h);
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
   for (let i = 0; i < papel.length; i++)
     if (papel[i]) { const x = i % w, y = (i - x) / w; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -88,7 +93,31 @@ export function limpiar(g: Gris): Gris {
   for (let n = 0; negro < 160 && (n += cuenta[negro]) < total * 0.015;) negro++;
   const blanco = 235;
   for (let i = 0; i < datos.length; i++) datos[i] = ((datos[i] - negro) * 255) / (blanco - negro);
-  return { datos, ancho, alto };
+  return recortar({ datos, ancho, alto });
+}
+
+/** Quita los márgenes en blanco: cuanto más llene la letra, más se puede ampliar. */
+function recortar(g: Gris): Gris {
+  const veces = Math.max(1, Math.round(Math.sqrt((g.ancho * g.alto) / 1_200_000)));
+  const p = veces > 1 ? reducir(g, veces) : g;
+  const tinta = buscarTinta(p);
+  const filas = new Uint32Array(p.alto);
+  const columnas = new Uint32Array(p.ancho);
+  for (let y = 0; y < p.alto; y++) for (let x = 0; x < p.ancho; x++) if (tinta[y * p.ancho + x]) { filas[y]++; columnas[x]++; }
+  const limites = (v: Uint32Array, tope: number) => {
+    // Se mira de 8 en 8, para no contar motas sueltas.
+    const con = (i: number) => { let s = 0; for (let k = i; k < Math.min(v.length, i + 8); k++) s += v[k]; return s >= 12; };
+    let a = 0, b = v.length;
+    while (a < v.length && !con(a)) a += 4;
+    while (b > a && !con(Math.max(0, b - 8))) b -= 4;
+    const margen = Math.round(p.ancho * 0.02) + 8;
+    return b - a < 40 ? [0, tope] : [Math.max(0, a - margen) * veces, Math.min(tope, (b + margen) * veces)];
+  };
+  const [x0, x1] = limites(columnas, g.ancho);
+  const [y0, y1] = limites(filas, g.alto);
+  const datos = new Uint8ClampedArray((x1 - x0) * (y1 - y0));
+  for (let y = y0; y < y1; y++) datos.set(g.datos.subarray(y * g.ancho + x0, y * g.ancho + x1), (y - y0) * (x1 - x0));
+  return { datos, ancho: x1 - x0, alto: y1 - y0 };
 }
 
 /**
@@ -96,12 +125,12 @@ export function limpiar(g: Gris): Gris {
  * Una sombra cambia la luz poco a poco; el borde del papel, de golpe.
  * Si no se distingue de la mesa, se toma toda la foto.
  */
-function buscarPapel(luz: Uint8ClampedArray, tinta: Uint8Array, w: number, h: number): Uint8Array {
+function buscarPapel(luz: Uint8ClampedArray, tinta: Uint8Array, liso: Uint8Array, w: number, h: number): Uint8Array {
   const { umbral, distancia, claros } = otsu(luz);
   let zona: ReturnType<typeof zonaConLetra> = null;
   // Se empieza permitiendo sombras fuertes. Si así se cuela la mesa, se exige más.
   for (const minimo of [0.84, 0.88, 0.92]) {
-    zona = zonaConLetra(luz, tinta, w, h, (a, b) => Math.min(luz[a], luz[b]) > Math.max(luz[a], luz[b]) * minimo);
+    zona = zonaConLetra(luz, tinta, w, h, (a, b) => liso[a] > 0 && liso[b] > 0 && Math.min(luz[a], luz[b]) > Math.max(luz[a], luz[b]) * minimo);
     if (!zona || zona.parte < 0.9) break;
   }
   if (!zona || zona.parte >= 0.9) zona = distancia > 45 && claros > 0.06 ? zonaConLetra(luz, tinta, w, h, (a, b) => luz[a] > umbral && luz[b] > umbral) : null;
@@ -142,68 +171,165 @@ function zonaConLetra(luz: Uint8ClampedArray, tinta: Uint8Array, w: number, h: n
   return { dentro: Uint8Array.from(marca, (m) => (m === mejor ? 1 : 0)), parte: tamano / marca.length };
 }
 
+/** La luz del papel sin la tinta. */
 function suavizar(luz: Uint8ClampedArray, papel: Uint8Array, w: number, h: number): Float32Array {
-  // Un cuadrito mucho más oscuro que sus vecinos es tinta (un logotipo), no sombra: se sube con el máximo cercano.
-  const alta = new Float32Array(w * h);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      let m = 0;
-      for (let dy = -2; dy <= 2; dy++)
-        for (let dx = -2; dx <= 2; dx++) {
-          const a = x + dx, b = y + dy;
-          if (a >= 0 && b >= 0 && a < w && b < h && papel[b * w + a]) m = Math.max(m, luz[b * w + a]);
-        }
-      alta[y * w + x] = m;
+  const vecinos = (v: Float32Array, radio: number, f: (a: number, b: number) => number, inicio: number) => {
+    const salida = new Float32Array(w * h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let m = inicio;
+        for (let b = Math.max(0, y - radio); b <= Math.min(h - 1, y + radio); b++)
+          for (let a = Math.max(0, x - radio); a <= Math.min(w - 1, x + radio); a++) if (v[b * w + a]) m = f(m, v[b * w + a]);
+        salida[y * w + x] = m === inicio ? 0 : m;
+      }
+    return salida;
+  };
+  // Un cuadrito mucho más oscuro que los de alrededor es tinta (un logotipo), no sombra. Con el máximo cercano
+  // y luego el mínimo desaparece, y el borde de una sombra se queda en su sitio.
+  const base = Float32Array.from(luz, (l, i) => (papel[i] ? l : 0));
+  const sinTinta = vecinos(vecinos(base, 2, Math.max, 0), 2, Math.min, Infinity);
+  const suma = vecinos(sinTinta, 1, (a, b) => a + b, 0);
+  const cuantos = vecinos(sinTinta.map((v) => (v ? 1 : 0)), 1, (a, b) => a + b, 0);
+  return suma.map((v, i) => (cuantos[i] ? v / cuantos[i] : 255));
+}
+
+/** Qué píxeles son tinta: los bastante más oscuros que lo que tienen alrededor, aunque la letra esté gastada. */
+function buscarTinta({ datos, ancho, alto }: Gris): Uint8Array {
+  const R = 20;
+  const W = ancho + 1;
+  const suma = new Float64Array(W * (alto + 1));
+  for (let y = 0; y < alto; y++) {
+    let fila = 0;
+    for (let x = 0; x < ancho; x++) {
+      fila += datos[y * ancho + x];
+      suma[(y + 1) * W + x + 1] = suma[y * W + x + 1] + fila;
     }
-  const salida = new Float32Array(w * h);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      let s = 0, n = 0;
-      for (let dy = -2; dy <= 2; dy++)
-        for (let dx = -2; dx <= 2; dx++) {
-          const a = x + dx, b = y + dy;
-          if (a >= 0 && b >= 0 && a < w && b < h && alta[b * w + a]) { s += alta[b * w + a]; n++; }
-        }
-      salida[y * w + x] = n ? s / n : 255;
+  }
+  const tinta = new Uint8Array(datos.length);
+  for (let y = 0; y < alto; y++) {
+    const a = Math.max(0, y - R), b = Math.min(alto, y + R + 1);
+    for (let x = 0; x < ancho; x++) {
+      const c = Math.max(0, x - R), d = Math.min(ancho, x + R + 1);
+      const media = (suma[b * W + d] - suma[a * W + d] - suma[b * W + c] + suma[a * W + c]) / ((b - a) * (d - c));
+      const v = datos[y * ancho + x];
+      if (v < media - 42 || v < 60) tinta[y * ancho + x] = 1;
     }
+  }
+  return tinta;
+}
+
+interface Letra {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  /** Gris medio de su tinta. */
+  gris: number;
+}
+
+/** Las manchas de tinta con forma de letra. Fuera quedan las motas, las rayas, los logotipos y los códigos de barras. */
+function letras(g: Gris): Letra[] {
+  const { ancho, alto } = g;
+  const tinta = buscarTinta(g);
+  const visto = new Uint8Array(tinta.length);
+  const salida: Letra[] = [];
+  const pila: number[] = [];
+  const mirar = (j: number) => { if (!visto[j] && tinta[j]) { visto[j] = 1; pila.push(j); } };
+  for (let i = 0; i < tinta.length; i++) {
+    if (visto[i] || !tinta[i]) continue;
+    let x0 = ancho, x1 = 0, y0 = alto, y1 = 0, n = 0, suma = 0;
+    mirar(i);
+    while (pila.length) {
+      const j = pila.pop()!;
+      const x = j % ancho, y = (j - x) / ancho;
+      n++;
+      suma += g.datos[j];
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+      if (x > 0) mirar(j - 1);
+      if (x < ancho - 1) mirar(j + 1);
+      if (y > 0) mirar(j - ancho);
+      if (y < alto - 1) mirar(j + ancho);
+    }
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    const mayor = Math.max(w, h);
+    if (mayor >= 7 && mayor < Math.max(ancho, alto) / 10 && Math.min(w, h) > mayor * 0.25 && n > w * h * 0.12 && (mayor < 20 || n < w * h * 0.72)) salida.push({ x0, x1, y0, y1, gris: suma / n });
+  }
   return salida;
 }
 
-/**
- * Cuántos grados está torcido el texto (entre -15 y 15), con el papel de pie y tumbado.
- * Con el texto recto, los renglones y los huecos entre ellos quedan muy marcados.
- */
-export function inclinacion(g: Gris): { dePie: number; tumbado: number } {
-  const paso = Math.max(1, Math.floor(Math.max(g.ancho, g.alto) / 900));
-  const puntos: number[] = [];
-  for (let y = 0; y < g.alto - paso; y += paso)
-    for (let x = 0; x < g.ancho - paso; x += paso) {
-      let m = 255;
-      for (let dy = 0; dy < paso; dy++) for (let dx = 0; dx < paso; dx++) m = Math.min(m, g.datos[(y + dy) * g.ancho + x + dx]);
-      if (m < 128) puntos.push(x / paso, y / paso);
+export interface Postura {
+  /** Grados que está torcido el texto, entre -15 y 15, si el papel está de pie. */
+  dePie: number;
+  /** Lo mismo si está tumbado. */
+  tumbado: number;
+  /** Alto habitual de una letra, en píxeles. Null si no hay bastantes para saberlo. */
+  letra: number | null;
+  /** Gris habitual de la letra. La de un ticket gastado queda lejos del negro. */
+  gris: number;
+}
+
+/** Mide el texto por sus letras: con el papel recto, las de un renglón empiezan y acaban a la misma altura. */
+export function postura(grande: Gris): Postura {
+  // En una foto con mucho detalle, la letra matricial son puntos sueltos: al reducirla se juntan.
+  const veces = Math.max(1, Math.round(Math.sqrt((grande.ancho * grande.alto) / 1_200_000)));
+  const p = medir(veces > 1 ? reducir(grande, veces) : grande);
+  return { ...p, letra: p.letra && p.letra * veces };
+}
+
+function reducir(g: Gris, veces: number): Gris {
+  const ancho = Math.floor(g.ancho / veces), alto = Math.floor(g.alto / veces);
+  const datos = new Uint8ClampedArray(ancho * alto);
+  for (let y = 0; y < alto; y++)
+    for (let x = 0; x < ancho; x++) {
+      let s = 0;
+      for (let dy = 0; dy < veces; dy++) for (let dx = 0; dx < veces; dx++) s += g.datos[(y * veces + dy) * g.ancho + x * veces + dx];
+      datos[y * ancho + x] = s / (veces * veces);
     }
-  if (puntos.length < 400) return { dePie: 0, tumbado: 0 };
-  // Con unos cuantos miles de puntos basta.
-  const salto = Math.max(2, 2 * Math.floor(puntos.length / 2 / 40_000));
-  const lado = Math.ceil((g.ancho + g.alto) / paso) + 2;
-  const nota = (grados: number, deLado: boolean) => {
-    const r = (grados * Math.PI) / 180;
-    const s = Math.sin(r), c = Math.cos(r);
-    const filas = new Float32Array(lado * 2);
-    for (let i = 0; i < puntos.length; i += salto) {
-      const x = deLado ? puntos[i + 1] : puntos[i];
-      const y = deLado ? -puntos[i] : puntos[i + 1];
-      filas[Math.round(y * c - x * s) + lado]++;
-    }
-    let t = 0;
-    for (let i = 1; i < filas.length; i++) t += (filas[i] - filas[i - 1]) ** 2;
-    return t;
+  return { datos, ancho, alto };
+}
+
+function medir(g: Gris): Postura {
+  let ls = letras(g);
+  if (ls.length < 25) return { dePie: 0, tumbado: 0, letra: null, gris: 0 };
+  // Cuentan más las grandes: una letra gastada se rompe en trozos pequeños.
+  const mayor = (l: Letra) => Math.max(l.y1 - l.y0, l.x1 - l.x0) + 1;
+  const habitual = () => {
+    const altos = ls.map(mayor).sort((a, b) => a - b);
+    let falta = altos.reduce((a, b) => a + b, 0) / 2;
+    return altos.find((h) => (falta -= h) <= 0)!;
   };
+  let letra = habitual();
+  // Con letras así cabrían menos de 15 en un renglón: son restos de un código de barras o un logotipo.
+  while (letra > Math.min(g.ancho, g.alto) / 15) {
+    const menores = ls.filter((l) => mayor(l) < letra * 0.8);
+    if (menores.length < 25) break;
+    ls = menores;
+    letra = habitual();
+  }
+  const enteras = ls.filter((l) => mayor(l) > letra * 0.6);
+  const paso = Math.max(1, letra / 8);
+
   const buscar = (deLado: boolean) => {
-    let mejor = 0, valor = nota(0, deLado) * 1.02;
-    for (let a = -15; a <= 15; a++) { const v = nota(a, deLado); if (v > valor) { valor = v; mejor = a; } }
-    for (const d of [0.5, 0.25]) for (const a of [mejor - d, mejor + d]) { const v = nota(a, deLado); if (v > valor) { valor = v; mejor = a; } }
+    const puntos = enteras.flatMap((l) => (deLado ? [[(l.y0 + l.y1) / 2, -l.x0], [(l.y0 + l.y1) / 2, -l.x1]] : [[(l.x0 + l.x1) / 2, l.y0], [(l.x0 + l.x1) / 2, l.y1]]));
+    const nota = (grados: number) => {
+      const r = (grados * Math.PI) / 180;
+      const s = Math.sin(r), c = Math.cos(r);
+      const filas = new Map<number, number>();
+      for (const [x, y] of puntos) {
+        const f = Math.round((y * c - x * s) / paso);
+        filas.set(f, (filas.get(f) ?? 0) + 1);
+      }
+      let t = 0;
+      for (const n of filas.values()) t += n * n;
+      return t;
+    };
+    let mejor = 0, valor = nota(0) * 1.02;
+    for (let a = -15; a <= 15; a += 0.5) { const v = nota(a); if (v > valor) { valor = v; mejor = a; } }
+    for (const a of [mejor - 0.25, mejor + 0.25]) { const v = nota(a); if (v > valor) { valor = v; mejor = a; } }
     return mejor;
   };
-  return { dePie: buscar(false), tumbado: buscar(true) };
+  return { dePie: buscar(false), tumbado: buscar(true), letra, gris: enteras.map((l) => l.gris).sort((a, b) => a - b)[enteras.length >> 1] };
 }

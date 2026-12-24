@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compraVacia } from '../src/datos/modelo';
 import { aplicar, eleccionInicial } from '../src/lectura/aplicar';
-import { inclinacion, limpiar } from '../src/lectura/imagen';
+import { postura, limpiar } from '../src/lectura/imagen';
 import { enMinusculas, interpretar } from '../src/lectura/interpretar';
 import { enLineas, unirPaginas, type Linea } from '../src/lectura/lineas';
 
@@ -79,6 +79,25 @@ describe('tickets de tienda', () => {
       TARJETA 83,58`);
     expect(resumen(l)).toEqual([['Sierra calar', 6500], ['Hoja sierra (3 unidades)', 1260], ['Bombilla LED (2 unidades)', 598]]);
     expect([l.total, l.cuadra]).toEqual([8358, true]);
+  });
+
+  it('número de la carta delante del nombre, y un importe mal leído que se corrige con la cuenta', () => {
+    const l = leer(`
+      BAR INVENTADO
+      Unid Descripcion Precio Total
+      2 REFRESCO COLA 2,00 4,00
+      4 16. TAPA TORTILLA 1.50 56,00
+      1 ZUMO 2,3U 2,30
+      TUA Incluido
+      Basus Tipa Cunta
+      11,18 1O* 1,12
+      TOTAL: 12,30 Eur`);
+    expect(resumen(l)).toEqual([['Refresco cola (2 unidades)', 400], ['Tapa tortilla (4 unidades)', 600], ['Zumo', 230]]);
+    expect(l.productos[1].dudoso).toBe(true);
+  });
+
+  it('un renglón del IVA que se cuela al final se descarta si así cuadra', () => {
+    expect(resumen(leer('TIENDA\nSILLA 45,00\nMESA 90,00\nBasus Tipa Cunta\n111,57 1O* 23,43\nTOTAL 135,00'))).toEqual([['Silla', 4500], ['Mesa', 9000]]);
   });
 
   it('un euro leído como cifra solo se corrige si cuadra', () => {
@@ -203,9 +222,13 @@ describe('pasar los datos a la compra', () => {
   });
 });
 
-it('la limpieza separa el papel de la mesa y mide la inclinación', () => {
+it.each([
+  ['una mesa lisa', () => 70],
+  // Una tela a rayas parece renglones de letra.
+  ['una tela con trama', (x: number, y: number) => (y % 8 < 4 ? 70 : 165) + ((x * 31 + y * 17) % 23) - 11],
+])('la limpieza separa el papel de %s y mide la inclinación', (_, mesa) => {
   const ancho = 900, alto = 1200;
-  const datos = new Uint8ClampedArray(ancho * alto).fill(70);
+  const datos = Uint8ClampedArray.from({ length: ancho * alto }, (_, i) => mesa(i % ancho, Math.floor(i / ancho)));
   const r = (4 * Math.PI) / 180;
   for (let y = 0; y < alto; y++)
     for (let x = 0; x < ancho; x++) {
@@ -215,11 +238,13 @@ it('la limpieza separa el papel de la mesa y mide la inclinación', () => {
       // Papel con sombra hacia la derecha, y renglones de «letras».
       const luz = 240 - (u + 280) * 0.2;
       const fila = ((v % 30) + 30) % 30;
-      datos[y * ancho + x] = Math.abs(u) < 230 && fila < 12 && (Math.floor(u / 5) * 7919) % 3 !== 0 ? luz * 0.35 : luz;
+      datos[y * ancho + x] = Math.abs(u) < 230 && fila < 12 && (((u % 14) + 14) % 14) < 9 ? luz * 0.35 : luz;
     }
   const g = limpiar({ datos, ancho, alto });
-  expect(g.ancho).toBeLessThan(750);
+  expect(g.ancho).toBeLessThan(620);
+  expect(postura(g).letra).toBeGreaterThan(8);
+  expect(postura(g).letra).toBeLessThan(18);
   expect(g.datos[0]).toBe(255);
   expect(Math.min(...g.datos.slice(0, 5000))).toBeGreaterThanOrEqual(0);
-  expect(inclinacion(g).dePie).toBeCloseTo(4, 0);
+  expect(postura(g).dePie).toBeCloseTo(4, 0);
 });

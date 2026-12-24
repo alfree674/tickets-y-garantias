@@ -11,6 +11,13 @@ export function medidas(ancho: number, alto: number, uso: 'documento' | 'product
   return { ancho: Math.round(ancho * e), alto: Math.round(alto * e) };
 }
 
+/**
+ * Las últimas fotos elegidas, tal como las hizo la cámara. Solo están en memoria mientras la app sigue abierta:
+ * con más detalle que la copia guardada, la letra pequeña del ticket se lee mejor.
+ */
+const originales = new Map<string, File>();
+export const original = (id: string) => originales.get(id);
+
 export class ArchivoNoValido extends Error {}
 
 /** Prepara un archivo elegido: comprime las fotos (y les quita la ubicación) y deja los PDF como están. */
@@ -40,6 +47,10 @@ export async function prepararArchivo(f: File, uso: 'documento' | 'producto'): P
   const blob = await new Promise<Blob | null>((r) => lienzo.toBlob(r, 'image/jpeg', uso === 'documento' ? 0.82 : 0.78));
   lienzo.width = lienzo.height = 0;
   if (!blob) throw new ArchivoNoValido(`No se ha podido preparar «${f.name}».`);
+  if (uso === 'documento') {
+    originales.set(base.id, f);
+    if (originales.size > 6) originales.delete(originales.keys().next().value!);
+  }
   return { ...base, tipo: 'image/jpeg', bytes: await blob.arrayBuffer() };
 }
 

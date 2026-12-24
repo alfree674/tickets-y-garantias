@@ -1,4 +1,5 @@
 /** Lee los archivos de un ticket y devuelve lo que ha entendido. */
+import { original } from '../datos/imagenes';
 import type { Archivo } from '../datos/modelo';
 import type { Fecha } from '../reglas/fechas';
 import { interpretar, type Lectura } from './interpretar';
@@ -44,7 +45,7 @@ export async function leerTicket(
         cortado ||= r.cortado;
       } else {
         pdf = false;
-        paginas.push(await ocr(new Blob([a.bytes], { type: a.tipo })));
+        paginas.push(await ocr(original(a.id) ?? new Blob([a.bytes], { type: a.tipo })));
       }
     }
     const lineas = unirPaginas(paginas);
