@@ -8,8 +8,8 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 | 2. Base | Hecha el 23 dic 2026. Pendiente de que el dueño la pruebe en su móvil |
 | 3. Google Drive | Programada el 23 dic 2026 y probada contra un Drive simulado. **Falta probarla con Google de verdad**: el dueño tiene que crear el acceso con [esta guía](docs/google-cloud.md) |
 | 4. Lectura de tickets | Hecha el 23 dic 2026 con tickets inventados. **Falta probarla con tickets de verdad** |
-| 5. Calendario y vigilancia de la ley | Siguiente |
-| 6. Reclamaciones, reparaciones y extras | Pendiente |
+| 5. Calendario y vigilancia de la ley | Hecha el 24 dic 2026. **Falta probar el calendario en un móvil real** |
+| 6. Reclamaciones, reparaciones y extras | Siguiente |
 
 ## Qué hace ahora
 
@@ -23,6 +23,8 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 - Lee el ticket desde la foto o el PDF: tienda, fecha, productos, precios, número de serie y plazo de devolución si lo pone. Enseña lo leído y solo usa lo que se marque.
 - Guarda en Google Drive: sube solo, funciona sin conexión y sube después, y deja elegir versión si una compra cambió en dos dispositivos. Apagado hasta poner el identificador en `src/configuracion.json`.
 - Exportar e importar una copia completa en ZIP.
+- Lleva los vencimientos al calendario: un `.ics` por producto o con todo, y un enlace a Google Calendar.
+- Cada mes, GitHub Actions compara la ley con el último texto revisado y abre una incidencia si cambia o si no puede comprobarlo. La app enseña la fecha y avisa si hay cambios o pasan 6 meses.
 - Datos de prueba que se cargan y se borran aparte de los propios.
 
 ## Decisiones y por qué
@@ -67,6 +69,23 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 - **Los PDF con texto no pasan por el OCR,** así que son exactos. De un PDF se leen 5 páginas como mucho.
 - **Las tiendas conocidas están en un archivo de datos** (`tiendas.json`), y las de compras anteriores cuentan también.
 
+### Calendario
+
+- **Dos citas por plazo:** el aviso previo (3 días antes en devoluciones, 30 en garantías) y el último día. El aviso previo es una cita y no solo una alarma porque hay informes de que Google Calendar ignora las alarmas de los archivos importados.
+- **Enlace a Google Calendar en la ficha,** porque Google solo deja importar archivos desde un ordenador. El enlace solo admite una cita y no permite fijar la antelación.
+- **Exportar todo no incluye las compras de prueba,** para no llenar el calendario de citas falsas. Desde la ficha sí se puede, para probar.
+- **Las citas no se borran solas.** Un archivo no puede quitar citas de forma fiable en todos los calendarios; la app lo avisa.
+
+### Vigilancia de la ley
+
+- **Se compara el texto, no la fecha de actualización del BOE,** que cambia también por artículos que no importan aquí. Las notas del BOE se descartan.
+- **Se vigilan tramos de la ley, no artículos sueltos** (`vigilado.json`): 92 y 93, del 102 al 108, y del 114 al 127 bis. Así se ven también los artículos nuevos.
+- **Avisa cuando se publica,** aunque el cambio aún no esté en vigor.
+- **Si lo que llega no tiene la forma esperada, falla.** Es peor decir que no hay cambios sin haberlo visto.
+- **Dar un cambio por revisado pide el código del texto,** para no aprobar sin querer un cambio posterior.
+- **El flujo guarda la fecha con un commit cada mes.** Además de publicarla, evita que GitHub apague el horario, como hace tras 60 días sin actividad en repositorios públicos.
+- **La fecha va en un archivo aparte** (`public/vigilancia.json`), fuera de la instalación. Si no, cada mes la app pediría actualizarse.
+
 ## Reglas legales
 
 Contrastadas el 23 dic 2026 con el texto consolidado del BOE (actualizado el 25 nov 2026), artículos 102 a 104, 120, 122 y el antiguo 123. Coinciden con el encargo.
@@ -75,8 +94,9 @@ Pendiente:
 
 - **Aprobar o no** la regla de 2 años para productos nuevos comprados antes de 2022 (`garantia-nuevo-2007`). Está en el archivo, pero no se aplica: esas compras salen sin fecha de garantía legal.
 - **Falta un caso:** si un vendedor va a tu casa sin que lo pidas, o te vende en una excursión, son 30 días para devolver y no 14 (art. 102.1). La app no lo distingue; se puede corregir la fecha a mano.
+- **Real Decreto-ley 44/2026,** en vigor el 25 ene 2027: en los artículos vigilados cambia el 92 y el 93, solo para servicios financieros, y añade el 106 bis. No cambia ningún plazo de la app. Ya está en el texto de referencia, así que no volverá a avisar.
 - **Para la fase 6:** durante el año siguiente a una reparación, la tienda responde si vuelve el mismo fallo (art. 122.3). Y desde el 25 ene 2027, por el Real Decreto-ley 44/2026, las webs deben ofrecer una función para desistir (art. 106 bis).
-- **Cambio en camino.** La Directiva (UE) 2024/1799 añade 12 meses de garantía si se elige reparar. España debía incorporarla antes del 31 jul 2026 y, según la prensa consultada, no lo ha hecho. No se aplica. Vigilarlo en la fase 5.
+- **Cambio en camino.** La Directiva (UE) 2024/1799 añade 12 meses de garantía si se elige reparar. España debía incorporarla antes del 31 jul 2026 y, según la prensa consultada, no lo ha hecho. No se aplica. Ya se vigila cada mes.
 
 ## Errores conocidos y límites
 
@@ -85,6 +105,9 @@ Pendiente:
 - **Lectura sin probar con tickets reales.** Con 32 fotos simuladas de 10 tickets inventados, algunas muy torcidas y con sombra, acertó 257 de 275 datos. Las reglas se ajustaron con esas mismas fotos, así que con tickets reales acertará menos.
 - El papel arrugado, el térmico muy borrado y la letra a mano no se han probado. El lector no entiende la letra a mano.
 - El lector tarda de 1 a 5 segundos en el ordenador de pruebas. En un móvil tardará más; está sin medir.
+- **Calendario sin probar en móviles reales.** El archivo se ha validado con un lector de calendarios independiente (ical.js), pero no se ha importado en Google ni en Apple. En iPhone con la app instalada puede no abrirse el archivo: hay informes de fallos. El enlace a Google Calendar es la alternativa.
+- **La vigilancia no ve una ley nueva** que regule garantías sin tocar esta ni figurar en el BOE como incorporación de la directiva vigilada.
+- El correo de las incidencias depende de cómo tenga el dueño sus notificaciones de GitHub.
 - La lectura no busca la fecha de entrega: hay que ponerla a mano.
 - Mientras no se conecte Drive, si se borran los datos del navegador se pierde todo, salvo que haya una copia exportada.
 - La app solo sincroniza mientras está abierta.
@@ -97,4 +120,5 @@ Pendiente:
 
 1. El dueño sigue [docs/google-cloud.md](docs/google-cloud.md) y se hace la comprobación del final con compras inventadas. Hasta entonces, no guardar tickets reales.
 2. Probar la lectura con varios tickets reales de tiendas distintas, sin guardarlos hasta que Drive funcione. Los que fallen, convertirlos en pruebas con datos cambiados.
-3. Fase 5: avisos al calendario y vigilancia de la ley.
+3. Probar en el móvil «Añadir al calendario» desde una ficha, con una compra de prueba.
+4. Fase 6: reclamaciones, reparaciones y extras.

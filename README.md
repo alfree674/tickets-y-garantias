@@ -22,8 +22,9 @@ Hace falta [Node.js](https://nodejs.org) 22.18 o posterior.
 ```bash
 npm install
 npm run dev        # abre la app en el ordenador y se actualiza al guardar
-npm test           # pruebas de fechas, reglas, guardado, Drive y lectura de tickets
+npm test           # pruebas de fechas, reglas, guardado, Drive, lectura, calendario y vigilancia
 npm run build      # comprueba los tipos y prepara la versión final en dist/
+npm run ley        # compara la ley del BOE con el último texto revisado, sin guardar nada
 npm run recorrido  # recorre la app compilada en un navegador (antes: npx playwright install chromium)
 ```
 
@@ -39,6 +40,7 @@ Al subir cambios a `main`, GitHub Actions pasa las pruebas y publica la app. Si 
 | `src/datos/drive/` | Google Drive: entrar (`google.ts`), llamadas a la API (`api.ts`), una pasada de sincronización (`sincronizar.ts`) y cuándo hacerla (`nube.ts`). |
 | `src/configuracion.json` | El identificador de cliente de Google. Es público, no es una clave. |
 | `src/interfaz/` | Las pantallas y los estilos. |
+| `vigilancia/` | Comprobación mensual de la ley. `vigilado.json` dice qué se mira y `referencia.json` guarda el último texto revisado. |
 | `public/demo/` | Fotos y documentos inventados para los datos de prueba. |
 | `pruebas/` | Pruebas automáticas. `drive-falso.ts` imita a Google Drive. |
 
@@ -74,7 +76,22 @@ Si cambia la ley:
 3. Actualiza en `pruebas/plazos.test.ts` la prueba «valores aprobados» y añade un caso con la fecha del cambio.
 4. Ejecuta `npm test`.
 
-Si solo has comprobado que todo sigue igual, cambia `ultimaComprobacion`.
+5. Da el texto por revisado, como se explica abajo.
+
+### Vigilancia de la ley
+
+GitHub Actions ejecuta `.github/workflows/vigilar-ley.yml` el día 3 de cada mes. Descarga del BOE los artículos sobre devoluciones a distancia y garantías, y los compara con `vigilancia/referencia.json`. También mira si la ley se ha derogado y si España ha incorporado la Directiva (UE) 2024/1799. **Nunca cambia una regla.**
+
+- **Si no hay cambios,** apunta la fecha en `public/vigilancia.json` y la app la enseña en Ajustes.
+- **Si hay cambios,** abre una incidencia a tu nombre con lo que ha cambiado, y la app avisa. GitHub te manda un correo si tienes activados los avisos por correo en [tus notificaciones](https://github.com/settings/notifications).
+- **Si no puede comprobarlo,** abre otra incidencia, que se cierra sola cuando vuelve a funcionar.
+- **Si deja de ejecutarse,** la app avisa a los 6 meses de la última comprobación.
+
+Para dar un cambio por revisado: en GitHub, **Actions > Vigilar la ley > Run workflow**, y escribe el código que viene en la incidencia. Si la ley ha vuelto a cambiar desde entonces, el código no vale y hay que mirar la incidencia otra vez. Con el código vacío, solo comprueba.
+
+### Calendario
+
+`src/datos/calendario.ts` hace el archivo `.ics`. Los días de antelación están en `ANTELACION`. Cada cita tiene un identificador fijo, para que el calendario pueda reconocerla si se importa otra vez.
 
 ### Cambiar lo que se guarda
 

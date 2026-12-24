@@ -18,6 +18,8 @@ export interface Regla {
   vigenteDesde: Fecha;
   vigenteHasta: Fecha | null;
   norma: string;
+  /** Artículos de los que sale, con el identificador del BOE. Los usa la vigilancia de la ley. */
+  articulos: string[];
   fuente: string;
   comprobadaEn: string;
   ultimaComprobacion: Fecha;
@@ -246,6 +248,7 @@ export function cuentaAtras(hoy: Fecha, fecha: Fecha): string {
 /** Meses sin comprobar las reglas a partir de los cuales se avisa. */
 export const MESES_AVISO_REGLAS = 6;
 
-export function reglasSinComprobar(hoy: Fecha, reglas = REGLAS): boolean {
-  return reglas.some((r) => sumarMeses(r.ultimaComprobacion, MESES_AVISO_REGLAS) < hoy);
+/** La comprobación automática (`automatica`) mira todas las reglas a la vez. */
+export function reglasSinComprobar(hoy: Fecha, reglas = REGLAS, automatica: Fecha = ''): boolean {
+  return reglas.some((r) => sumarMeses(maxFecha(r.ultimaComprobacion, automatica), MESES_AVISO_REGLAS) < hoy);
 }

@@ -15,5 +15,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "pruebas/**/*.ts", "vite.config.ts", "lector.vite.ts"]
+  "include": ["src", "pruebas/**/*.ts", "vigilancia", "vite.config.ts", "lector.vite.ts"]
 }
