@@ -64,9 +64,12 @@ describe('qué cubre un fallo', () => {
     expect(cob(c).notas.join()).toContain('Código Civil');
     expect(bases(compra({ vendedor: 'particular', ...cond({ garantiaMeses: 3 }) }))).toEqual(['tienda']);
   });
-  it('antes de 2022 no afirma nada sin la regla aprobada, salvo con fecha puesta a mano', () => {
-    expect(bases(compra({ fecha: '2021-06-01' }), '2022-03-01')).toEqual([]);
-    expect(cob(compra({ fecha: '2021-06-01' }), '2022-03-01').notas.join()).toContain('pendiente de aprobar');
+  it('antes de 2022 calcula la garantía, pero no ofrece reclamar un derecho ya caducado', () => {
+    const c = compra({ fecha: '2021-06-01' });
+    expect(plazoGarantia(c, c.productos[0], HOY).fecha).toBe('2023-06-01');
+    expect(bases(c, '2022-03-01')).toEqual([]);
+    expect(cob(c, '2022-03-01').notas.join()).toContain('3 años desde la entrega');
+    expect(cob(c, '2024-03-01').notas.join()).toContain('acabó el 1 jun 2023');
     expect(bases(compra({ fecha: '2021-06-01' }, { correcciones: { devolucion: null, garantia: '2027-01-01' } }))).toEqual(['corregida']);
   });
   it('una fecha corregida acorta la garantía, y si la alarga no la llama legal', () => {

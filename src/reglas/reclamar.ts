@@ -66,7 +66,10 @@ export function cobertura(c: Compra, p: Producto, visto: Fecha, hoy: Fecha, regl
     const arreglada = p.reparaciones.filter((r) => r.enGarantia && r.hasta && r.hasta <= visto).map((r) => r.hasta!);
     const averia = regla('misma-averia', c.fecha);
     const repetida = averia && arreglada.length ? sumar(maxFecha(...arreglada), averia) : null;
-    if (caducada) notas.push(`Han pasado más de ${cantidadTexto(prescribe.cantidad, prescribe.unidad)} desde que apareció el fallo: ya no se puede exigir la garantía legal.`);
+    // Sin saber cuándo caduca el derecho a reclamar (compras de antes de 2022) no se puede decir que aún cubre.
+    if (!prescribe) {
+      if (visto <= legal) notas.push('El fallo apareció en garantía, pero en las compras de antes de 2022 solo se podía reclamar durante 3 años desde la entrega (antiguo art. 123.3). La app no te prepara esa reclamación.');
+    } else if (caducada) notas.push(`Han pasado más de ${cantidadTexto(prescribe.cantidad, prescribe.unidad)} desde que apareció el fallo: ya no se puede exigir la garantía legal.`);
     else if (visto <= legal) {
       vias.push({ base: 'legal', a: 'vendedor', hasta: legal, titulo: 'Garantía legal', detalle: `Cubre los fallos que aparezcan hasta el ${textoFecha(legal)}. Responde quien te lo vendió, y no te puede cobrar.` });
       const r = regla(p.clase === 'digital' ? 'presuncion-digital' : 'presuncion', c.fecha);
