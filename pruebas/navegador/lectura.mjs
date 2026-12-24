@@ -89,14 +89,14 @@ const casos = [
 
     const d = await leer(p);
     await captura(p, '01-revisar');
-    await d.getByRole('checkbox', { name: /Lampara de lectura USB.*24,90/ }).waitFor();
+    await d.getByRole('checkbox', { name: /Lámpara de lectura USB.*24,90/ }).waitFor();
     assert.equal(await d.getByRole('checkbox', { name: /Bolsa/ }).isChecked(), false);
     assert.equal(await d.getByRole('checkbox', { name: /Devolución 30 días/ }).isChecked(), false);
     await d.getByRole('checkbox', { name: /Devolución 30 días/ }).check();
     await d.getByRole('button', { name: 'Usar con 2 productos' }).click();
     assert.equal(await p.getByLabel('Tienda', { exact: true }).inputValue(), 'Libreria el Faro');
     assert.equal(await p.getByLabel('Fecha de compra').inputValue(), '2025-12-05');
-    assert.deepEqual(await p.getByLabel('Qué es').evaluateAll((x) => x.map((i) => i.value)), ['Lampara de lectura USB', 'Cuaderno A5']);
+    assert.deepEqual(await p.getByLabel('Qué es').evaluateAll((x) => x.map((i) => i.value)), ['Lámpara de lectura USB', 'Cuaderno A5']);
     assert.deepEqual(await p.getByLabel('Precio en euros').evaluateAll((x) => x.map((i) => i.value)), ['24,90', '6,50']);
     assert.equal(await p.getByLabel('Cuántos días').inputValue(), '30');
     await captura(p, '02-formulario', true);
@@ -118,11 +118,50 @@ const casos = [
     await (await leer(p)).getByText('Cuaderno A5').first().waitFor();
   }),
 
+  () => conPagina('corregir y aprender', movil, async (p) => {
+    const bar = ['      BAR INVENTADO S.L.', '', 'Fecha: 05/12/2025  21:03', '', 'TERCIO CRUZCANPO           2,50', 'TAPA XURRELO               3,00', '', 'TOTAL EUR                  5,50'];
+    const jpg = archivo('bar.jpg', 'image/jpeg', await foto(p, bar, 2));
+    await subir(p, jpg);
+    let d = await leer(p);
+    // Lo corregido se ve, y se puede deshacer.
+    await d.getByRole('checkbox', { name: /Tercio Cruzcampo.*En el ticket se lee «Tercio cruzcanpo»/ }).waitFor();
+    await captura(p, '05-corregido');
+    await d.getByRole('button', { name: 'Dejarlo como se lee' }).click();
+    await d.getByRole('checkbox', { name: /^Tercio cruzcanpo 2,50/ }).waitFor();
+    await d.getByRole('button', { name: 'Volver a corregirlo' }).click();
+    // Solo se marca lo dudoso.
+    await d.getByText('1 nombre dudoso').waitFor();
+    assert.equal(await d.locator('fieldset em').count(), 1);
+    await d.getByRole('button', { name: 'Usar con 2 productos' }).click();
+    await p.getByText('No se reconoce «xurrelo»').waitFor();
+    await captura(p, '06-dudoso', true);
+    await p.getByLabel('Qué es').nth(1).fill('Tapa churrelo');
+    assert.equal(await p.getByText('No se reconoce').count(), 0);
+    await p.getByLabel('Tienda', { exact: true }).fill('La Taberna');
+    await p.getByRole('button', { name: 'Guardar' }).click();
+    await p.getByText('Ha aprendido 2 nombres para la próxima vez').waitFor();
+
+    // La próxima vez sale bien
+    await p.goto(URL_APP + '#/nueva');
+    await subir(p, jpg);
+    d = await leer(p);
+    await d.getByRole('checkbox', { name: /Tienda La Taberna/ }).waitFor();
+    await d.getByRole('checkbox', { name: /Tapa churrelo.*En el ticket se lee «Tapa xurrelo»/ }).waitFor();
+    assert.equal(await d.getByText('Compruébalo').count(), 0);
+    await d.getByRole('button', { name: 'No usar nada' }).click();
+
+    await p.goto(URL_APP + '#/ajustes');
+    await p.getByText('2 correcciones aprendidas').click();
+    await captura(p, '07-aprendido', true);
+    await p.getByRole('button', { name: 'Quitar xurrelo' }).click();
+    await p.getByText('1 corrección aprendida').waitFor();
+  }),
+
   () => conPagina('del revés y con tarjeta', movil, async (p) => {
     await subir(p, archivo('t.jpg', 'image/jpeg', await foto(p, [...TICKET, 'VISA 4111 1111 1111 1111'], 180)));
     const d = await leer(p);
     await d.getByText('número de tarjeta entero').waitFor();
-    await d.getByText('Lampara de lectura USB').first().waitFor();
+    await d.getByText('Lámpara de lectura USB').first().waitFor();
     await captura(p, '03-tarjeta');
   }),
 
@@ -149,7 +188,7 @@ const casos = [
     await p.getByRole('button', { name: 'Quitar archivo 1' }).click();
     await subir(p, { name: 'escaneado.pdf', mimeType: 'application/pdf', buffer: escaneado });
     d = await leer(p);
-    await d.getByText('Lampara de lectura USB').first().waitFor();
+    await d.getByText('Lámpara de lectura USB').first().waitFor();
     await d.getByText('Ahora pone 10 dic 2025').waitFor();
     await d.getByRole('button', { name: 'No usar nada' }).click();
 

@@ -7,7 +7,7 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 | 1. Diseño | Hecha. Elegida la versión A, «Catálogo» |
 | 2. Base | Hecha el 23 dic 2026. Pendiente de que el dueño la pruebe en su móvil |
 | 3. Google Drive | Hecha. Conectada y comprobada por el dueño con su cuenta el 24 dic 2026, siguiendo [esta guía](docs/google-cloud.md) |
-| 4. Lectura de tickets | Hecha el 23 dic 2026. Corregida el 24 con el primer ticket real, que salía mal. Falta probarla con más |
+| 4. Lectura de tickets | Hecha el 23 dic 2026. Corregida el 24 con el primer ticket real, que salía mal. El mismo día, corrección de nombres y aprendizaje (0.7). Falta probarla con más |
 | 5. Calendario y vigilancia de la ley | Hecha el 24 dic 2026. **Falta probar el calendario en un móvil real** |
 | 6. Reclamaciones, reparaciones y extras | Hecha el 24 dic 2026. **Falta que el dueño lea las cartas y pruebe a compartirlas en su móvil** |
 
@@ -21,6 +21,9 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 - Marcar como en reparación, devuelto o vendido.
 - Funciona sin conexión, se puede instalar y avisa cuando hay versión nueva.
 - Lee el ticket desde la foto o el PDF: tienda, fecha, productos, precios, número de serie y plazo de devolución si lo pone. Enseña lo leído y solo usa lo que se marque.
+- Corrige nombres mal leídos con una lista de marcas, tiendas y palabras de los tickets, y enseña qué ponía para poder deshacerlo.
+- Aprende: si se corrige un nombre leído, la próxima vez sale bien. Lo aprendido pasa por Drive a los demás dispositivos y se quita en Ajustes.
+- Marca solo los nombres con palabras que no reconoce, también en el formulario.
 - Guarda en Google Drive: sube solo, funciona sin conexión y sube después, y deja elegir versión si una compra cambió en dos dispositivos. El identificador de Google está en `src/configuracion.json`.
 - Exportar e importar una copia completa en ZIP.
 - Lleva los vencimientos al calendario: un `.ics` por producto o con todo, y un enlace a Google Calendar.
@@ -73,6 +76,13 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 - **Lo primero es separar el papel de lo que hay debajo.** El papel es liso y la tela o la madera no. Sin eso, la trama de una tela se lee como letras. Después se recorta, se endereza por las propias letras y se lleva la letra a un tamaño y un negro fijos (`imagen.ts`).
 - **Se lee la foto original mientras la app sigue abierta,** porque tiene más detalle que la copia comprimida que se guarda.
 - **Los PDF con texto no pasan por el OCR,** así que son exactos. De un PDF se leen 5 páginas como mucho.
+- **Una palabra solo se corrige si no existe y hay una única candidata muy parecida.** Las letras que el lector confunde (I y T, O y 0) cuentan la mitad. Si hay dos parecidas, no se toca.
+- **El lector ya lleva un diccionario:** solo da más de 95 de confianza a las palabras que están en él. Esas no se cambian aunque no estén en la lista. Las que no conoce ninguno de los dos se marcan: un nombre mal leído llega a 91 y uno raro bien leído no pasa de 93, así que la confianza sola no los distingue.
+- **La lista se comparó con las 10.000 palabras más usadas en español.** Las que se habrían cambiado por otra están en `corrientes`.
+- **Aprende al guardar, comparando lo leído con lo guardado.** Una palabra corregida vale para todos los productos; un nombre cambiado entero, solo para ese nombre. No aprende de añadir un detalle, de compras de prueba ni de cambiar el nombre de una cadena conocida. Al editar una compra con ticket, solo aprende letras corregidas.
+- **Deshacer una corrección también enseña:** no vuelve a salir.
+- **Lo aprendido va en un archivo propio en Drive,** no en las compras. Se junta por nombre y gana lo último, así que no hay conflictos que preguntar. Lo quitado queda anotado para que no vuelva desde otro dispositivo. Una app sin actualizar no lo ve ni lo toca, y por eso no sube `FORMATO`.
+- **En un PDF no se corrige nada con la lista,** porque el texto es exacto. Solo se aplica lo aprendido.
 - **Las tiendas conocidas están en un archivo de datos** (`tiendas.json`), y las de compras anteriores cuentan también.
 
 ### Calendario
@@ -122,7 +132,7 @@ Pendiente:
 
 - **Drive:** el dueño comprobó con su cuenta la guía completa. Los fallos raros (conexión cortada a media subida, Drive lleno, cambios a la vez en dos dispositivos) solo se han probado con un Drive simulado (`pruebas/drive-falso.ts`).
 - **iPhone con la app instalada:** hay informes contradictorios sobre si Google deja entrar desde ahí. Si no deja, hay que usarla en Safari. En iPhone, Safari y la app instalada no comparten datos: cada uno se conecta aparte.
-- **Lectura probada con un solo ticket real,** sobre una tela: 8 productos de 8 con su precio. Con 32 fotos simuladas de 10 tickets inventados acertó 269 de 275 datos, pero las reglas se ajustaron con ellas. Los nombres pueden salir con alguna letra cambiada, y el nombre de la tienda es lo que peor se lee.
+- **Lectura probada con un solo ticket real,** sobre una tela: 8 productos de 8 con su precio. Con 32 fotos simuladas de 10 tickets inventados acertó 269 de 275 datos, pero las reglas se ajustaron con ellas. Los nombres pueden salir con alguna letra cambiada si la palabra no está en la lista (entonces se marca) o si lo mal leído es otra palabra que existe (entonces no se nota). El nombre de la tienda es lo que peor se lee.
 - El papel arrugado, el térmico muy borrado y la letra a mano no se han probado. El lector no entiende la letra a mano.
 - El lector tarda de 1 a 5 segundos en el ordenador de pruebas. En un móvil tardará más; está sin medir.
 - **Calendario sin probar en móviles reales.** El archivo se ha validado con un lector de calendarios independiente (ical.js), pero no se ha importado en Google ni en Apple. En iPhone con la app instalada puede no abrirse el archivo: hay informes de fallos. El enlace a Google Calendar es la alternativa.

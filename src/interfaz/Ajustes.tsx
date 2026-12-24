@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { claveDe, comparable, partes, type Aprendido } from '../datos/aprendido';
 import { cargarDemo } from '../datos/demo';
 import { maxFecha, textoFecha } from '../reglas/fechas';
 import { cantidadTexto, REGLAS } from '../reglas/plazos';
@@ -25,6 +26,7 @@ export function Ajustes() {
       </header>
       <DriveAjustes />
       <Copias />
+      <Lecciones />
       <CalendarioAjustes />
       <section>
         <h2>Plazos legales</h2>
@@ -76,6 +78,39 @@ export function Ajustes() {
         </Dialogo>
       )}
     </main>
+  );
+}
+
+/** Lo que la app ha aprendido de las correcciones, para poder quitarlo. */
+function Lecciones() {
+  const { almacen, estado } = useApp();
+  const [sabe, setSabe] = useState<Aprendido>({});
+  useEffect(() => { almacen.aprendido().then(setSabe).catch(() => {}); }, [estado.version, estado.ultima]);
+  const lista = Object.entries(sabe).filter(([, e]) => e.bien !== null).sort(([, a], [, b]) => (a.cuando < b.cuando ? 1 : -1));
+  return (
+    <section>
+      <h2>Lectura de tickets</h2>
+      <p>{lista.length ? 'Cuando corriges un nombre mal leído, la app lo recuerda. Si algo ya no te sirve, quítalo.' : 'Cuando corrijas un nombre mal leído, la app lo recordará para los próximos tickets. Todavía no hay ninguno.'}</p>
+      {lista.length > 0 && (
+        <details class="lecciones">
+          <summary>{cuantos(lista.length, 'corrección aprendida', 'correcciones aprendidas')}</summary>
+          <ul>
+            {lista.map(([k, e]) => {
+              const { tipo, leido } = partes(k);
+              return (
+                <li key={k}>
+                  <span>{comparable(e.bien!) === leido ? <><b>{e.bien}</b> está bien así</> : <>Si lee «{leido}», pone <b>{e.bien}</b></>}{tipo === 'tienda' && <span class="gris"> Tienda</span>}</span>
+                  <button type="button" class="enlace" aria-label={`Quitar ${leido}`} onClick={async () => {
+                    await almacen.aprender({ [claveDe(tipo, leido)]: { bien: null, cuando: new Date().toISOString() } });
+                    setSabe(await almacen.aprendido());
+                  }}>Quitar</button>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
+    </section>
   );
 }
 

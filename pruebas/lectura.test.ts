@@ -62,7 +62,7 @@ describe('tickets de tienda', () => {
 
   it('una coma perdida se recupera si así cuadra el total', () => {
     const l = leer('LIBRERIA EL FARO\nLAMPARA LECTURA USB 2490\nCUADERNO 6,50\nTOTAL 31,40');
-    expect(resumen(l)).toEqual([['Lampara lectura USB', 2490], ['Cuaderno', 650]]);
+    expect(resumen(l)).toEqual([['Lámpara lectura USB', 2490], ['Cuaderno', 650]]);
     expect(l.productos[0].dudoso).toBe(true);
     // Si no cuadra, no se inventa un precio.
     expect(resumen(leer('LIBRERIA EL FARO\nLAMPARA MODELO 2490\nCUADERNO 6,50\nTOTAL 6,50'))).toEqual([['Cuaderno', 650]]);
@@ -111,7 +111,7 @@ describe('tickets de tienda', () => {
 
   it('sin productos reconocibles, deja el total sin nombre', () => {
     const l = leer('TIENDA\nTOTAL 95,00');
-    expect(l.productos).toEqual([{ nombre: '', centimos: 9500, serie: '', dudoso: true }]);
+    expect(l.productos).toEqual([{ nombre: '', centimos: 9500, serie: '', dudoso: true, dudas: [] }]);
   });
 
   it('un renglón que no es una compra no inventa nada', () => {
@@ -208,15 +208,15 @@ describe('pasar los datos a la compra', () => {
   it('no cambia lo ya escrito ni las condiciones sin permiso', () => {
     const c = { ...compraVacia(hoy), tienda: 'Otra' };
     const e = eleccionInicial(l, c, true);
-    expect(e).toEqual({ tienda: false, fecha: false, online: false, devolucion: false, productos: [true, false] });
-    const x = aplicar(l, e, c);
+    expect(e).toEqual({ tienda: false, fecha: false, online: false, devolucion: false, productos: [true, false], sinCorregir: [false, false], tiendaSinCorregir: false });
+    const { compra: x } = aplicar(l, e, c);
     expect([x.tienda, x.fecha, x.condiciones.devolucion.tipo]).toEqual(['Otra', hoy, 'desconocida']);
     expect(x.productos.map((p) => p.nombre)).toEqual(['Taladro']);
     expect(x.productos[0].id).toBe(c.productos[0].id);
     expect(c.productos[0].nombre).toBe('');
   });
   it('no vuelve a marcar lo que ya está', () => {
-    const c = aplicar(l, { tienda: true, fecha: true, online: false, devolucion: true, productos: [true, false] }, compraVacia(hoy));
+    const { compra: c } = aplicar(l, { tienda: true, fecha: true, online: false, devolucion: true, productos: [true, false], sinCorregir: [false, false], tiendaSinCorregir: false }, compraVacia(hoy));
     expect(c.condiciones).toMatchObject({ devolucion: { tipo: 'dias', dias: 90 }, texto: 'Devoluciones: 90 días', consultadas: '2026-12-05' });
     expect(eleccionInicial(l, c, true).productos).toEqual([false, false]);
   });

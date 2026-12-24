@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { CATEGORIAS, compraVacia, MOTIVOS_SIN_DESISTIMIENTO, nuevoId, productoVacio, type Archivo, type Compra, type Condiciones, type MotivoSinDesistimiento, type Producto } from '../datos/modelo';
 import { leerPrecio, precioEditable } from '../datos/texto';
 import { validar } from '../datos/validar';
+import type { Leido } from '../lectura/corregir';
 import { esFecha, textoFecha } from '../reglas/fechas';
 import { situacion } from '../reglas/plazos';
 import { ir, useApp, useArchivo, volver } from './contexto';
@@ -24,6 +25,8 @@ export function Formulario({ compra }: { compra?: Compra }) {
   const [guardando, setGuardando] = useState(false);
   const [dialogo, setDialogo] = useState<'' | 'salir' | 'borrar'>('');
   const nuevos = useRef(new Map<string, Archivo>());
+  /** Lo que salió del ticket, para aprender de lo que se cambie. */
+  const [leido, setLeido] = useState<Leido>({ tienda: null, productos: {} });
   const cerrado = useRef(false);
   const form = useRef<HTMLFormElement>(null);
 
@@ -38,6 +41,7 @@ export function Formulario({ compra }: { compra?: Compra }) {
       if (b) {
         for (const a of b.archivos) nuevos.current.set(a.id, a);
         setC(b.compra);
+        if (b.leido) setLeido(b.leido);
         setPrecios(preciosDe(b.compra));
         setRecuperado(true);
       }
@@ -48,7 +52,7 @@ export function Formulario({ compra }: { compra?: Compra }) {
   const apuntar = useRef(() => {});
   apuntar.current = () => {
     if (compra || !tocado || cerrado.current) return;
-    almacen.guardarBorrador({ compra: conPrecios(c), archivos: [...nuevos.current.values()] }).catch(() => {});
+    almacen.guardarBorrador({ compra: conPrecios(c), archivos: [...nuevos.current.values()], leido }).catch(() => {});
   };
   useEffect(() => {
     if (!tocado) return;
@@ -78,6 +82,20 @@ export function Formulario({ compra }: { compra?: Compra }) {
     cambiar((x) => f(x, a.map((z) => z.id)));
   };
 
+  /** Recuerda lo corregido. Si falla no pasa nada: la compra ya está guardada. */
+  const aprender = async (c: Compra): Promise<string> => {
+    try {
+      const { aprenderDe } = await import('../lectura/corregir');
+      const nuevo = aprenderDe(leido, compra, c);
+      const nombres = Object.values(nuevo).map((e) => e.bien!);
+      if (!nombres.length) return '';
+      await almacen.aprender(nuevo);
+      return nombres.length === 1 ? `La próxima vez leerá «${nombres[0]}».` : `Ha aprendido ${nombres.length} nombres para la próxima vez.`;
+    } catch {
+      return '';
+    }
+  };
+
   const enviar = async (e: Event) => {
     e.preventDefault();
     setIntentado(true);
@@ -99,14 +117,22 @@ export function Formulario({ compra }: { compra?: Compra }) {
     setGuardando(false);
     if (!g) return;
     cerrado.current = true;
+    const sabe = await aprender(limpia);
+    if (compra && sabe) avisar(sabe);
     if (compra) volver(`/producto/${g.id}/${g.productos[0].id}`);
     else {
       await almacen.guardarBorrador(null).catch(() => {});
       void navigator.storage?.persist?.();
-      avisar('Compra guardada.');
+      avisar(`Compra guardada.${sabe ? ` ${sabe}` : ''}`);
       if (g.productos.length > 1) ir('/');
       else location.replace(`#/producto/${g.id}/${g.productos[0].id}`);
     }
+  };
+
+  /** Hasta que se cambia el nombre, recuerda qué palabra no se reconoció. */
+  const dudasDe = (p: Producto) => {
+    const l = leido.productos[p.id];
+    return l?.dudas.length && l.puesto === p.nombre ? `No se reconoce «${l.dudas.join('», «')}». Míralo en el ticket.` : undefined;
   };
 
   if (!listo) return null;
@@ -134,7 +160,7 @@ export function Formulario({ compra }: { compra?: Compra }) {
           <button type="button" class="enlace" onClick={async () => {
             nuevos.current.clear();
             const x = compraVacia(hoy);
-            setC(x); setPrecios(preciosDe(x)); setIntentado(false); setTocado(false); setRecuperado(false);
+            setC(x); setPrecios(preciosDe(x)); setIntentado(false); setTocado(false); setRecuperado(false); setLeido({ tienda: null, productos: {} });
             await almacen.guardarBorrador(null);
           }}>Empezar de cero</button>
         </p>
@@ -148,8 +174,9 @@ export function Formulario({ compra }: { compra?: Compra }) {
           </div>
           <p class="ayuda">Si sale el número de tu tarjeta, tápalo antes de hacer la foto. Después, comprueba que se lee bien.</p>
           {c.ticket.length > 0 && (
-            <Leer ids={c.ticket} nuevos={nuevos.current} compra={conPrecios(c)} fechaTocada={!!compra || c.fecha !== hoy} usar={(x) => {
+            <Leer ids={c.ticket} nuevos={nuevos.current} compra={conPrecios(c)} fechaTocada={!!compra || c.fecha !== hoy} usar={(x, l) => {
               setTocado(true);
+              setLeido((v) => ({ tienda: l.tienda ?? v.tienda, productos: { ...v.productos, ...l.productos } }));
               setC(x);
               // Lo que se estuviera escribiendo en los precios se queda como estaba.
               setPrecios((v) => ({ ...preciosDe(x), ...Object.fromEntries(Object.entries(v).filter(([, t]) => t.trim())) }));
@@ -194,7 +221,7 @@ export function Formulario({ compra }: { compra?: Compra }) {
                     {p.foto && <button type="button" class="enlace" onClick={() => cambia((x) => { x.foto = null; })}>Quitar foto</button>}
                   </div>
                   <div>
-                    <Campo titulo="Qué es" error={err('nombre')}>
+                    <Campo titulo="Qué es" error={err('nombre')} ayuda={dudasDe(p)} atencion>
                       <input value={p.nombre} autocomplete="off" onInput={(e) => { const v = e.currentTarget.value; cambia((x) => { x.nombre = v; }); }} />
                     </Campo>
                     <Campo titulo="Precio en euros" error={err('precio')}>

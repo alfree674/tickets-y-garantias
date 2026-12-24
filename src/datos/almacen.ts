@@ -1,4 +1,6 @@
 import type { Sobre } from './drive/sobre';
+import type { Leido } from '../lectura/corregir';
+import type { Aprendido } from './aprendido';
 import type { Archivo, Compra } from './modelo';
 
 /** Lo que la interfaz necesita del guardado. */
@@ -21,6 +23,10 @@ export interface Almacen {
   /** Nombre y contacto para firmar las cartas. Solo están en este dispositivo. */
   remitente(): Promise<Remitente>;
   guardarRemitente(r: Remitente): Promise<void>;
+  /** Correcciones que la app recuerda para leer mejor los próximos tickets. */
+  aprendido(): Promise<Aprendido>;
+  /** Añade correcciones. Si ya había una para lo mismo, queda la más reciente. */
+  aprender(nuevo: Aprendido): Promise<void>;
 }
 
 export interface Remitente {
@@ -32,6 +38,8 @@ export interface Remitente {
 export interface Borrador {
   compra: Compra;
   archivos: Archivo[];
+  /** Lo que se leyó del ticket. */
+  leido?: Leido;
 }
 
 export class CambiadaEnOtroSitio extends Error {

@@ -105,7 +105,7 @@ export function Opciones<T extends string>(p: { titulo: string; nombre: string; 
   );
 }
 
-export function Campo(p: { titulo: string; ayuda?: string; error?: string; children: VNode<{ 'aria-describedby'?: string; 'aria-invalid'?: boolean }> }) {
+export function Campo(p: { titulo: string; ayuda?: string; /** La ayuda pide mirar algo. */ atencion?: boolean; error?: string; children: VNode<{ 'aria-describedby'?: string; 'aria-invalid'?: boolean }> }) {
   const id = useId();
   const nota = p.error ?? p.ayuda;
   return (
@@ -114,7 +114,7 @@ export function Campo(p: { titulo: string; ayuda?: string; error?: string; child
         <span class="titulo">{p.titulo}</span>
         {cloneElement(p.children, { 'aria-describedby': nota ? id : undefined, 'aria-invalid': !!p.error })}
       </label>
-      {nota && <span id={id} class={p.error ? 'error' : 'ayuda'} role={p.error ? 'alert' : undefined}>{nota}</span>}
+      {nota && <span id={id} class={p.error ? 'error' : p.atencion ? 'ayuda atencion' : 'ayuda'} role={p.error ? 'alert' : undefined}>{nota}</span>}
     </div>
   );
 }

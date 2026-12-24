@@ -36,7 +36,7 @@ Al subir cambios a `main`, GitHub Actions pasa las pruebas y publica la app. Si 
 | --- | --- |
 | `src/reglas/` | Los plazos legales (`reglas.json`) y los cálculos de fechas. No depende de nada más. |
 | `src/datos/` | Qué es una compra (`modelo.ts`), cómo se guarda y cómo se comprimen las fotos. |
-| `src/lectura/` | Leer tickets: preparar la foto (`imagen.ts`), reconocer el texto (`ocr.ts`, `pdf.ts`), entenderlo (`interpretar.ts`) y pasarlo a la compra (`aplicar.ts`). |
+| `src/lectura/` | Leer tickets: preparar la foto (`imagen.ts`), reconocer el texto (`ocr.ts`, `pdf.ts`), entenderlo (`interpretar.ts`), corregir los nombres (`corregir.ts`) y pasarlo a la compra (`aplicar.ts`). |
 | `src/reclamar/` | Las plantillas de las cartas (`carta.ts`). Qué cubre un fallo se decide en `src/reglas/reclamar.ts`. |
 | `src/datos/drive/` | Google Drive: entrar (`google.ts`), llamadas a la API (`api.ts`), una pasada de sincronización (`sincronizar.ts`) y cuándo hacerla (`nube.ts`). |
 | `src/configuracion.json` | El identificador de cliente de Google. Es público, no es una clave. |
@@ -60,6 +60,8 @@ Para probar la conexión real en tu ordenador, añade en Google Cloud el origen 
 Se hace en el dispositivo con [Tesseract.js](https://github.com/naptha/tesseract.js) y [pdf.js](https://mozilla.github.io/pdf.js/) (licencia Apache 2.0). No se manda nada fuera. Sus archivos los sirve la propia app en `lector/`, se descargan la primera vez que se lee un ticket y quedan guardados. `lector.vite.ts` los copia de `node_modules` al compilar.
 
 - **No reconoce una tienda:** añádela a `src/lectura/tiendas.json`. Las tiendas donde ya hay compras se reconocen solas.
+- **No reconoce una marca o una palabra:** añádela a `src/lectura/vocabulario.json`, en su grupo y en singular. Si cambia una palabra que estaba bien, añade esa palabra a `corrientes`.
+- **Lo que aprende de cada persona** (`src/datos/aprendido.ts`) no está en el código: se guarda en su dispositivo y en su Drive, en «Correcciones de la lectura.json». Se ve y se quita en Ajustes.
 - **Entiende mal un formato:** en la app, «Ver todo el texto» enseña lo que se ha leído. Copia esos renglones a una prueba en `pruebas/lectura.test.ts`, cambiando los datos personales, y ajusta `src/lectura/interpretar.ts` hasta que pase.
 
 ### Reclamaciones
