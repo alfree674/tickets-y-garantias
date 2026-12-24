@@ -37,6 +37,12 @@ describe('copia completa', () => {
     expect((await b.sincs())[0].pendiente).toBe(true);
     expect((await abrirCopia(b, zip)).iguales).toBe(1);
   });
+  it('lleva lo aprendido al leer', async () => {
+    await a.guardar(compra());
+    await a.aprender({ 'palabra:xurrelo': { bien: 'churrelo', cuando: '2026-12-01T00:00:00.000Z' } });
+    await (await abrirCopia(b, (await exportar(a)).zip)).importar(false);
+    expect(await b.aprendido()).toEqual(await a.aprendido());
+  });
   it('no pisa lo que ha cambiado si no se pide, ni borra lo demás', async () => {
     const c = await a.guardar(compra({ tienda: 'Antes' }));
     const { zip } = await exportar(a);

@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction } from 'idb';
+import { juntar, type Aprendido } from './aprendido';
 import { CambiadaEnOtroSitio, type AlmacenLocal, type Borrador, type Remitente, type Remoto, type Sinc } from './almacen';
 import type { Sobre } from './drive/sobre';
 import { mismoContenido } from './leer';
@@ -181,6 +182,14 @@ export function abrirAlmacenLocal(nombre = 'archivo-compras'): AlmacenLocal {
     async guardarRemitente(r) {
       await (await db()).put('varios', r, 'remitente');
     },
+    async aprendido() {
+      return ((await (await db()).get('varios', 'aprendido')) as Aprendido | undefined) ?? {};
+    },
+    async aprender(nuevo) {
+      const tx = (await db()).transaction('varios', 'readwrite');
+      await tx.store.put(juntar(((await tx.store.get('aprendido')) as Aprendido | undefined) ?? {}, nuevo), 'aprendido');
+      await tx.done;
+    },
 
     async sincs() {
       return (await db()).getAll('sinc');
@@ -274,7 +283,7 @@ export function abrirAlmacenLocal(nombre = 'archivo-compras'): AlmacenLocal {
         await tx.objectStore('sinc').clear();
         await tx.objectStore('remotos').clear();
         await tx.objectStore('basura').clear();
-        for (const k of ['cuenta', 'carpeta', 'ultima', 'remitente']) await tx.objectStore('varios').delete(k);
+        for (const k of ['cuenta', 'carpeta', 'ultima', 'remitente', 'aprendido', 'aprendido-drive', 'aprendido-subido']) await tx.objectStore('varios').delete(k);
       });
     },
     async leerVario<T>(clave: string) {

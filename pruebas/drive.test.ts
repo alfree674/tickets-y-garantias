@@ -343,3 +343,93 @@ describe('proteger los datos', () => {
     expect((await a.sincs()).map((s) => [s.id, s.pendiente])).toEqual([[mia.id, true]]);
   });
 });
+
+describe('lo aprendido al leer', () => {
+  const e = (bien: string | null, dia: number) => ({ bien, cuando: `2026-12-0${dia}T00:00:00.000Z` });
+  const bienes = async (d: typeof movil) => Object.fromEntries(Object.entries(await d.a.aprendido()).map(([k, x]) => [k, x.bien]));
+
+  it('pasa de un dispositivo a otro y no toca las compras', async () => {
+    const { c } = await repartida();
+    const antes = g.de('compra')[0];
+    await movil.a.aprender({ 'palabra:xurrelo': e('churrelo', 1) });
+    await movil.sinc();
+    await ordenador.sinc();
+    expect(await bienes(ordenador)).toEqual({ 'palabra:xurrelo': 'churrelo' });
+    expect(g.de('compra')).toEqual([antes]);
+    expect((await movil.una(c.id)).rev).toBe(c.rev);
+    // Sin cambios, no se vuelve a bajar ni a subir.
+    g.peticiones.length = 0;
+    await movil.sinc();
+    await ordenador.sinc();
+    expect(g.peticiones.filter((p) => !p.startsWith('GET /drive/v3/files'))).toEqual([]);
+    const [f] = g.de('aprendido');
+    expect(g.peticiones.some((p) => p.includes(f.id))).toBe(false);
+  });
+  it('sin nada aprendido no crea ningún archivo', async () => {
+    await movil.sinc();
+    expect(g.de('aprendido')).toEqual([]);
+  });
+  it('junta lo de los dos, y olvidar llega al otro', async () => {
+    await movil.a.aprender({ 'palabra:uno': e('Uno1', 1), 'palabra:dos': e('movil', 3) });
+    await ordenador.a.aprender({ 'palabra:dos': e('ordenador', 2), 'tienda:tres': e('Tres', 1) });
+    for (const d of [movil, ordenador, movil]) await d.sinc();
+    expect(await bienes(movil)).toEqual({ 'palabra:uno': 'Uno1', 'palabra:dos': 'movil', 'tienda:tres': 'Tres' });
+    expect(await ordenador.a.aprendido()).toEqual(await movil.a.aprendido());
+    await ordenador.a.aprender({ 'palabra:uno': e(null, 4) });
+    for (const d of [ordenador, movil]) await d.sinc();
+    expect((await bienes(movil))['palabra:uno']).toBeNull();
+    expect(g.de('aprendido')).toHaveLength(1);
+  });
+  it('si los dos crean el archivo a la vez, queda uno con todo', async () => {
+    // El ordenador no ve todavía el del móvil.
+    await movil.a.aprender({ 'palabra:uno': e('Uno1', 1) });
+    await movil.sinc();
+    const [f] = g.de('aprendido');
+    f.trashed = true;
+    await ordenador.a.aprender({ 'palabra:dos': e('Dos2', 1) });
+    await ordenador.sinc();
+    f.trashed = false;
+    for (const d of [movil, ordenador, movil]) await d.sinc();
+    expect(g.de('aprendido').filter((x) => !x.trashed)).toHaveLength(1);
+    expect(await bienes(movil)).toEqual({ 'palabra:uno': 'Uno1', 'palabra:dos': 'Dos2' });
+    expect(await ordenador.a.aprendido()).toEqual(await movil.a.aprendido());
+  });
+  it('si otro dispositivo lo cambia en mitad de la subida, no se pierde nada', async () => {
+    await movil.a.aprender({ 'palabra:uno': e('Uno1', 1) });
+    await movil.sinc();
+    await ordenador.sinc();
+    await ordenador.a.aprender({ 'palabra:dos': e('Dos2', 1) });
+    await movil.a.aprender({ 'palabra:tres': e('Tres3', 1) });
+    const [f] = g.de('aprendido');
+    let hecho = false;
+    let otro: Promise<unknown> | null = null;
+    const colar = movil.api.mirar;
+    movil.api.mirar = async (id) => {
+      if (id === f.id && !hecho) { hecho = true; otro = ordenador.sinc(); await otro; }
+      return colar(id);
+    };
+    await movil.sinc();
+    await ordenador.sinc();
+    expect(hecho).toBe(true);
+    expect(await bienes(ordenador)).toEqual({ 'palabra:uno': 'Uno1', 'palabra:dos': 'Dos2', 'palabra:tres': 'Tres3' });
+  });
+  it('un archivo que no entiende se queda como está', async () => {
+    await movil.a.aprender({ 'palabra:uno': e('Uno1', 1) });
+    await movil.sinc();
+    const [f] = g.de('aprendido');
+    const raro = Buffer.from('{"formato":99}');
+    g.archivos.set(f.id, { ...f, bytes: raro, appProperties: { ...f.appProperties, marca: 'nueva' } });
+    await movil.sinc();
+    await ordenador.sinc();
+    expect(g.archivos.get(f.id)).toMatchObject({ bytes: raro, trashed: false });
+    expect(await bienes(ordenador)).toEqual({ 'palabra:uno': 'Uno1' });
+  });
+  it('al desconectar se quita del dispositivo y al volver se recupera', async () => {
+    await movil.a.aprender({ 'palabra:uno': e('Uno1', 1) });
+    await movil.sinc();
+    await movil.a.vaciar();
+    expect(await movil.a.aprendido()).toEqual({});
+    await movil.sinc();
+    expect(await bienes(movil)).toEqual({ 'palabra:uno': 'Uno1' });
+  });
+});

@@ -199,7 +199,10 @@ form h2, .ajustes h2 { font-size: 28px; margin-bottom: 14px; }
 .leer progress::-moz-progress-bar { background: var(--azul); }
 .leer .boton { width: 100%; max-width: 420px; }
 .leido { border: 0; margin: 0; padding: 0; min-width: 0; }
-.dato { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 12px 0; border-top: 1px solid #000; cursor: pointer; }
+.dato { border-top: 1px solid #000; }
+.dato label { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 12px 0; cursor: pointer; }
+.dato .enlace { margin: -10px 0 6px 34px; min-height: 44px; }
+.dato mark { background: none; color: inherit; text-decoration: underline 2px var(--naranja); text-underline-offset: 3px; }
 .dato input { width: 22px; height: 22px; min-height: 0; margin: 0; appearance: auto; -webkit-appearance: auto; accent-color: var(--azul); }
 .dato b { overflow-wrap: anywhere; }
 .dato em { display: inline-block; font-style: normal; background: var(--naranja); padding: 0 6px; margin-left: 8px; }
@@ -219,6 +222,9 @@ dialog pre { font: inherit; font-size: 12px; white-space: pre-wrap; overflow-wra
 /* Ajustes */
 .ajustes section { padding: 18px var(--m) 28px; border-top: 1px solid #000; max-width: 760px; }
 .ajustes section .boton, .ajustes section > .gris { margin-top: 14px; }
+.ayuda.atencion { background: var(--naranja); color: #000; padding: 4px 8px; }
+.lecciones li { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 6px 0; border-top: 1px solid var(--hueco); overflow-wrap: anywhere; }
+.lecciones .enlace { flex: none; }
 .reglas { margin-top: 14px; }
 .reglas li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--hueco); }
 .reglas span { display: block; margin-top: 4px; }

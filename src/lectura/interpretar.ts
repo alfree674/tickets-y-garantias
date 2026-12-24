@@ -2,9 +2,11 @@
  * Saca los datos de una compra de los renglones de un ticket o una factura.
  * Son reglas escritas a mano: se equivocan, por eso nada de esto se guarda sin revisarlo.
  */
+import type { Aprendido } from '../datos/aprendido';
 import { pareceTarjeta, normalizar } from '../datos/texto';
 import { esFecha, type Fecha } from '../reglas/fechas';
-import { distancia, type Linea } from './lineas';
+import { corregirNombre, corregirTienda } from './corregir';
+import { distancia, huella, type Linea } from './lineas';
 import catalogo from './tiendas.json';
 
 export interface ProductoLeido {
@@ -13,10 +15,14 @@ export interface ProductoLeido {
   serie: string;
   /** Se lee mal o falta algo: conviene mirarlo. */
   dudoso: boolean;
+  /** Palabras del nombre que no están claras. */
+  dudas: string[];
+  /** Tal como se leyó, si la app ha corregido el nombre. */
+  crudo?: string;
 }
 
 export interface Lectura {
-  tienda: { valor: string; dudoso: boolean } | null;
+  tienda: { valor: string; dudoso: boolean; crudo?: string } | null;
   fecha: { valor: Fecha; dudoso: boolean } | null;
   productos: ProductoLeido[];
   total: number | null;
@@ -184,6 +190,9 @@ function trozos(t: string, f: string): string[] {
 
 // ---------- Productos ----------
 
+/** `borroso`: el renglón se lee mal, y puede fallar el nombre o el precio. */
+type Hallado = ProductoLeido & { borroso?: boolean };
+
 const SUBTOTAL = /sub\s?-?total|suma|base\s+imp|total\s+(?:sin|neto|bruto|art|prod|unid|lineas|iva|dto|desc|ahorr|base)|\(iva excl|importe neto/;
 const TOTAL = /(?<!sub\s?-?)\bt[o0]t[a4][l1i]\b|a pagar|importe total|total factura/;
 /** Renglones con precio que no son productos. */
@@ -218,7 +227,7 @@ function nombreDe(texto: string): string {
   return enMinusculas(limpiarNombre(t).replace(/\s\p{Ll}$/u, '')).slice(0, 120);
 }
 
-function buscarProductos(lineas: Linea[], arriesgar: boolean): { productos: ProductoLeido[]; envio: number; rebaja: number } {
+function buscarProductos(lineas: Linea[], arriesgar: boolean): { productos: Hallado[]; envio: number; rebaja: number } {
   const n = lineas.map((l) => normalizar(l.texto));
   const conPrecio = lineas.map((l) => {
     const ps = importes(l.texto);
@@ -230,7 +239,7 @@ function buscarProductos(lineas: Linea[], arriesgar: boolean): { productos: Prod
   let fin = n.findIndex(cierra);
   if (fin < 0) fin = n.length;
 
-  const productos: ProductoLeido[] = [];
+  const productos: Hallado[] = [];
   let envio = 0;
   let rebaja = 0;
   let suelto: { nombre: string; confianza: number; linea: number } | null = null;
@@ -316,7 +325,7 @@ function buscarProductos(lineas: Linea[], arriesgar: boolean): { productos: Prod
     }
     suelto = null;
     nombre = nombre.charAt(0).toUpperCase() + nombre.slice(1);
-    productos.push({ nombre: unidades > 1 ? `${nombre} (${unidades} unidades)` : nombre, centimos: importe, serie: '', dudoso: confianza < 65 || raya || !!ultimo.sinComa || importe !== ultimo.centimos });
+    productos.push({ nombre: unidades > 1 ? `${nombre} (${unidades} unidades)` : nombre, centimos: importe, serie: '', dudas: [], borroso: confianza < 65, dudoso: raya || !!ultimo.sinComa || importe !== ultimo.centimos });
     previo = i;
   }
   // Si «TOTAL» se ha leído mal, parece un producto que vale lo que todos los demás juntos.
@@ -402,7 +411,7 @@ function buscarDevolucion(lineas: Linea[]): Lectura['devolucion'] {
 
 const euros = (c: number) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 
-export function interpretar(lineasLeidas: Linea[], opciones: { hoy: Fecha; tiendas?: string[]; pdf?: boolean }): Lectura {
+export function interpretar(lineasLeidas: Linea[], opciones: { hoy: Fecha; tiendas?: string[]; pdf?: boolean; aprendido?: Aprendido }): Lectura {
   const lineas = opciones.pdf ? unirNombres(lineasLeidas) : lineasLeidas;
   const n = lineas.map((l) => normalizar(l.texto));
   const avisos: string[] = [];
@@ -435,13 +444,25 @@ export function interpretar(lineasLeidas: Linea[], opciones: { hoy: Fecha; tiend
     } else if (e < 0) avisos.push(`Los productos suman ${euros(suma)} y el total es ${euros(total)}. Falta algo o hay un precio mal leído.`);
   }
   if (!productos.length && total !== null) {
-    productos.push({ nombre: '', centimos: total, serie: '', dudoso: true });
+    productos.push({ nombre: '', centimos: total, serie: '', dudoso: true, dudas: [] });
     avisos.push('No se distinguen los productos. Se ha puesto el total del ticket.');
   }
+  const aprendido = opciones.aprendido ?? {};
+  const tienda = buscarTienda(lineas, opciones.tiendas ?? []);
+  const nombreBueno = tienda && corregirTienda(tienda.valor, aprendido);
+  // La peor vez que se ha leído cada palabra.
+  const seguras = new Map<string, number>();
+  for (const l of lineas) for (const p of l.palabras ?? []) for (const x of p.texto.match(/[\p{L}\d]+/gu) ?? []) seguras.set(huella(x), Math.min(seguras.get(huella(x)) ?? 100, p.confianza));
   return {
-    tienda: buscarTienda(lineas, opciones.tiendas ?? []),
+    tienda: tienda && nombreBueno && nombreBueno !== tienda.valor ? { valor: nombreBueno, dudoso: false, crudo: tienda.valor } : tienda,
     fecha: buscarFecha(lineas, opciones.hoy),
-    productos: productos.map((p) => (pareceTarjeta(`${p.nombre} ${p.serie}`) ? { ...p, nombre: '', serie: '', dudoso: true } : p)),
+    productos: productos.map(({ borroso, ...p }) => {
+      if (pareceTarjeta(`${p.nombre} ${p.serie}`)) return { ...p, nombre: '', serie: '', dudoso: true };
+      const { nombre, dudas } = corregirNombre(p.nombre, { aprendido, confianza: (x) => seguras.get(huella(x)) ?? 90, exacto: opciones.pdf });
+      // Si la suma da el total, los precios están bien: solo quedan por mirar las palabras.
+      const dudoso = p.dudoso || dudas.length > 0 || (!!borroso && !buena);
+      return { ...p, nombre, dudas, dudoso, ...(normalizar(nombre) !== normalizar(p.nombre) && { crudo: p.nombre }) };
+    }),
     total,
     online: n.some((t) => /gastos de envio|direccion de (?:envio|entrega)|compra online|pedido web|(?:n[ºo°.]*|numero)\s*(?:de\s*|del\s*)?pedido/.test(t)),
     devolucion: buscarDevolucion(lineas),

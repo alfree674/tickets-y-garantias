@@ -1,5 +1,6 @@
 /** Copia completa en un ZIP: `datos.json` y una carpeta con las fotos y los PDF. */
 import { BlobReader, BlobWriter, configure, TextReader, TextWriter, Uint8ArrayReader, Uint8ArrayWriter, ZipReader, ZipWriter, type FileEntry } from '@zip.js/zip.js';
+import { leerAprendido } from './aprendido';
 import type { Almacen } from './almacen';
 import { esId, leerCompra, mismoContenido, TIPOS_ARCHIVO } from './leer';
 import { idsDeArchivos, type Archivo, type Compra } from './modelo';
@@ -31,7 +32,7 @@ export async function exportar(almacen: Almacen, alAvanzar: (hechos: number, tot
     await z.add(ruta, new Uint8ArrayReader(new Uint8Array(a.bytes)));
     archivos.push({ id, nombre: a.nombre, tipo: a.tipo, creado: a.creado, ruta });
   }
-  await z.add('datos.json', new TextReader(JSON.stringify({ app: 'archivo-compras', formato: FORMATO, creada: new Date().toISOString(), compras, archivos }, null, 1)));
+  await z.add('datos.json', new TextReader(JSON.stringify({ app: 'archivo-compras', formato: FORMATO, creada: new Date().toISOString(), compras, archivos, aprendido: await almacen.aprendido() }, null, 1)));
   return { zip: await z.close(), compras: compras.length, faltan };
 }
 
@@ -70,6 +71,9 @@ export async function abrirCopia(almacen: Almacen, zip: Blob): Promise<CopiaAbie
     async importar(cambiarDistintas, alAvanzar = () => {}) {
       const lista = cambiarDistintas ? [...nuevas, ...distintas] : nuevas;
       let faltan = 0;
+      // Las copias antiguas no lo traen.
+      const aprendido = leerAprendido(datos.aprendido);
+      if (aprendido && Object.keys(aprendido).length) await almacen.aprender(aprendido);
       for (const [i, c] of lista.entries()) {
         alAvanzar(i, lista.length);
         const archivos: Archivo[] = [];

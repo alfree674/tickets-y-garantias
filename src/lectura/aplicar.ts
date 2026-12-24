@@ -1,6 +1,7 @@
 /** Pasa a una compra lo que se ha elegido de la lectura. No toca nada que no se haya marcado. */
 import { nuevoId, productoVacio, type Compra, type Producto } from '../datos/modelo';
 import { normalizar } from '../datos/texto';
+import type { Leido } from './corregir';
 import type { Lectura } from './interpretar';
 
 export interface Eleccion {
@@ -9,6 +10,9 @@ export interface Eleccion {
   online: boolean;
   devolucion: boolean;
   productos: boolean[];
+  /** Nombres que se quedan como se leyeron, sin la corrección de la app. */
+  sinCorregir: boolean[];
+  tiendaSinCorregir: boolean;
 }
 
 const sinRellenar = (p: Producto) => !p.nombre.trim() && p.centimos === null;
@@ -26,12 +30,19 @@ export function eleccionInicial(l: Lectura, c: Compra, fechaTocada: boolean): El
     online: false,
     devolucion: false,
     productos: l.productos.map((p) => pocos && !/^bolsa/i.test(p.nombre) && !yaEsta(p.nombre, p.centimos)),
+    sinCorregir: l.productos.map(() => false),
+    tiendaSinCorregir: false,
   };
 }
 
-export function aplicar(l: Lectura, e: Eleccion, c: Compra): Compra {
+/** Devuelve también lo que se leyó, para aprender de lo que se cambie después. */
+export function aplicar(l: Lectura, e: Eleccion, c: Compra): { compra: Compra; leido: Leido } {
+  const leido: Leido = { tienda: null, productos: {} };
   const x = structuredClone(c);
-  if (e.tienda && l.tienda) x.tienda = l.tienda.valor;
+  if (l.tienda) {
+    leido.tienda = { cruda: l.tienda.crudo ?? l.tienda.valor, puesta: l.tienda.valor };
+    if (e.tienda) x.tienda = e.tiendaSinCorregir ? l.tienda.crudo! : l.tienda.valor;
+  }
   if (e.fecha && l.fecha) x.fecha = l.fecha.valor;
   if (e.online) x.canal = 'online';
   if (e.devolucion && l.devolucion) {
@@ -48,9 +59,11 @@ export function aplicar(l: Lectura, e: Eleccion, c: Compra): Compra {
       x.productos.push(destino);
     }
     // Un hueco vacío se rellena sin perder la foto o los papeles que ya tuviera.
-    destino.nombre = p.nombre;
+    destino.nombre = e.sinCorregir[i] ? p.crudo! : p.nombre;
+    // Si se deshace la corrección, se compara con ella al guardar y así no vuelve a salir.
+    leido.productos[destino.id] = { crudo: p.crudo ?? p.nombre, puesto: p.nombre, dudas: p.dudas };
     destino.centimos = p.centimos;
     destino.serie ||= p.serie;
   });
-  return x;
+  return { compra: x, leido };
 }

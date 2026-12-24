@@ -1,5 +1,6 @@
 /** Lee los archivos de un ticket y devuelve lo que ha entendido. */
 import { original } from '../datos/imagenes';
+import type { Aprendido } from '../datos/aprendido';
 import type { Archivo } from '../datos/modelo';
 import type { Fecha } from '../reglas/fechas';
 import { interpretar, type Lectura } from './interpretar';
@@ -11,7 +12,7 @@ export type Paso = { que: 'bajar' | 'leer'; parte: number; pagina: number; total
 
 export async function leerTicket(
   archivos: Archivo[],
-  opciones: { hoy: Fecha; tiendas: string[]; corte: AbortSignal; alAvanzar(p: Paso): void },
+  opciones: { hoy: Fecha; tiendas: string[]; aprendido?: Aprendido; corte: AbortSignal; alAvanzar(p: Paso): void },
 ): Promise<{ lectura: Lectura; texto: string }> {
   const { corte } = opciones;
   let lector: Lector | null = null;

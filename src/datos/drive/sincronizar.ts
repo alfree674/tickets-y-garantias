@@ -7,10 +7,14 @@
  */
 import type { AlmacenLocal, Remoto, Sinc } from '../almacen';
 import { DOCS, idsDeArchivos, type Archivo, type Compra } from '../modelo';
+import { iguales, leerAprendido, type Aprendido } from '../aprendido';
 import { ErrorDrive, type ArchivoDrive, type Drive } from './api';
 import { FORMATO, FormatoNuevo, leerSobre, type Sobre } from './sobre';
 
 export const NOMBRE_CARPETA = 'Archivo de compras y garantías';
+
+/** Súbelo si cambias la forma del archivo de lo aprendido. */
+const FORMATO_APRENDIDO = 1;
 
 export interface Resumen {
   /** Compras que han cambiado en este dispositivo. */
@@ -101,6 +105,7 @@ export async function sincronizar(local: AlmacenLocal, drive: Drive, hacerMini: 
     await drive.papelera(id, true);
     await local.tirada(id);
   }
+  await sincronizarAprendido(local, drive, carpeta);
   if (fallo) throw fallo;
   return r;
 
@@ -177,6 +182,57 @@ export async function sincronizar(local: AlmacenLocal, drive: Drive, hacerMini: 
     await local.apuntarRemoto(x);
     return x;
   }
+}
+
+/**
+ * Lo aprendido va en un solo archivo, aparte de las compras. Aquí no hay conflictos que preguntar:
+ * se junta lo de todos los dispositivos y en cada nombre gana lo último.
+ */
+async function sincronizarAprendido(local: AlmacenLocal, drive: Drive, carpeta: string, intentos = 3): Promise<void> {
+  /** Marca de cada archivo de Drive la última vez que se juntó. */
+  let vistos = (await local.leerVario<Record<string, string>>('aprendido-drive')) ?? {};
+  const enDrive = (await drive.listar('aprendido')).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const propio = await local.aprendido();
+  if (!enDrive.length && !Object.keys(propio).length) return;
+  const marcaDe = (f: ArchivoDrive) => f.appProperties?.marca ?? '';
+  const nuevos: [ArchivoDrive, Aprendido][] = [];
+  for (const f of enDrive) {
+    if (vistos[f.id] === marcaDe(f)) continue;
+    let suyo: Aprendido | null = null;
+    try {
+      const x = JSON.parse(new TextDecoder().decode(await drive.bajar(f.id)));
+      if (x?.formato === FORMATO_APRENDIDO) suyo = leerAprendido(x.aprendido);
+    } catch (e) {
+      if (!(e instanceof SyntaxError)) throw e;
+    }
+    // Lo que no se entiende se deja como está y se escribe en otro.
+    if (suyo) nuevos.push([f, suyo]);
+  }
+  for (const [, suyo] of nuevos) await local.aprender(suyo);
+  const todo = await local.aprendido();
+  const legibles = enDrive.filter((f) => vistos[f.id] === marcaDe(f) || nuevos.some(([x]) => x === f));
+  const [destino, ...sobran] = legibles;
+  const subido = destino && (nuevos.find(([f]) => f === destino)?.[1] ?? (await local.leerVario<Aprendido>('aprendido-subido')));
+  let marca = destino ? marcaDe(destino) : '';
+  let id = destino?.id;
+  if (!subido || !iguales(subido, todo)) {
+    // Si otro dispositivo lo acaba de cambiar, se vuelve a juntar en lugar de pisarlo.
+    if (destino && marcaDe((await drive.mirar(destino.id)) ?? destino) !== marca) {
+      if (intentos > 1) return sincronizarAprendido(local, drive, carpeta, intentos - 1);
+      throw new ErrorDrive(409, 'aprendido');
+    }
+    marca = crypto.randomUUID();
+    id ??= await drive.nuevoId();
+    const bytes = new TextEncoder().encode(JSON.stringify({ formato: FORMATO_APRENDIDO, aprendido: todo }, null, 1)).buffer as ArrayBuffer;
+    const meta = { name: 'Correcciones de la lectura.json', appProperties: { clase: 'aprendido', marca } };
+    if (destino) await drive.cambiar(id, meta, 'application/json', bytes);
+    else await drive.crear(id, { ...meta, parents: [carpeta] }, 'application/json', bytes);
+  }
+  vistos = { [id!]: marca };
+  await local.guardarVario('aprendido-subido', todo);
+  await local.guardarVario('aprendido-drive', vistos);
+  // Dos dispositivos lo crearon a la vez: ya está todo en uno.
+  for (const f of sobran) await drive.papelera(f.id, true);
 }
 
 async function llegoEntero(a: Archivo, f: ArchivoDrive): Promise<boolean> {

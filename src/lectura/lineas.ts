@@ -13,6 +13,8 @@ export interface Palabra {
 export interface Linea {
   texto: string;
   confianza: number;
+  /** Cuánto se fía el lector de cada palabra. */
+  palabras?: Pick<Palabra, 'texto' | 'confianza'>[];
 }
 
 export function enLineas(palabras: Palabra[]): Linea[] {
@@ -38,12 +40,12 @@ export function enLineas(palabras: Palabra[]): Linea[] {
   }
   return renglones
     .sort((a, b) => media(a.palabras.map(centro)) - media(b.palabras.map(centro)))
-    .map(({ palabras: ps }) => ({ texto: ps.map((p) => p.texto.trim()).join(' '), confianza: media(ps.map((p) => p.confianza)) }));
+    .map(({ palabras: ps }) => ({ texto: ps.map((p) => p.texto.trim()).join(' '), confianza: media(ps.map((p) => p.confianza)), palabras: ps.map(({ texto, confianza }) => ({ texto: texto.trim(), confianza })) }));
 }
 
 const media = (n: number[]) => n.reduce((a, b) => a + b, 0) / n.length;
 
-const huella = (t: string) => t.toLowerCase().replace(/[^\p{L}\d]/gu, '');
+export const huella = (t: string) => t.toLowerCase().replace(/[^\p{L}\d]/gu, '');
 
 /** Une las páginas de un ticket. Si dos fotos repiten un trozo, lo deja una sola vez. */
 export function unirPaginas(paginas: Linea[][]): Linea[] {
