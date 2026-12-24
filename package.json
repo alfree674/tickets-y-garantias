@@ -1,7 +1,7 @@
 {
   "name": "tickets-y-garantias",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "ley": "node vigilancia/comprobar.ts --solo-mirar",
-    "recorrido": "node pruebas/navegador/recorrido.mjs && node pruebas/navegador/drive.mjs && node pruebas/navegador/lectura.mjs && node pruebas/navegador/avisos.mjs"
+    "recorrido": "node pruebas/navegador/recorrido.mjs && node pruebas/navegador/drive.mjs && node pruebas/navegador/lectura.mjs && node pruebas/navegador/avisos.mjs && node pruebas/navegador/reclamar.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter-tight": "^5.3.1",

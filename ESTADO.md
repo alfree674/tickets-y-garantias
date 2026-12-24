@@ -9,7 +9,7 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 | 3. Google Drive | Programada el 23 dic 2026 y probada contra un Drive simulado. **Falta probarla con Google de verdad**: el dueño tiene que crear el acceso con [esta guía](docs/google-cloud.md) |
 | 4. Lectura de tickets | Hecha el 23 dic 2026 con tickets inventados. **Falta probarla con tickets de verdad** |
 | 5. Calendario y vigilancia de la ley | Hecha el 24 dic 2026. **Falta probar el calendario en un móvil real** |
-| 6. Reclamaciones, reparaciones y extras | Siguiente |
+| 6. Reclamaciones, reparaciones y extras | Hecha el 24 dic 2026. **Falta que el dueño lea las cartas y pruebe a compartirlas en su móvil** |
 
 ## Qué hace ahora
 
@@ -25,6 +25,10 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 - Exportar e importar una copia completa en ZIP.
 - Lleva los vencimientos al calendario: un `.ics` por producto o con todo, y un enlace a Google Calendar.
 - Cada mes, GitHub Actions compara la ley con el último texto revisado y abre una incidencia si cambia o si no puede comprobarlo. La app enseña la fecha y avisa si hay cambios o pasan 6 meses.
+- «Algo falla»: dice si está cubierto y por qué, deja elegir qué pedir y redacta la carta. Se comparte, se copia, se abre en el correo o se descarga con el ticket y las fotos en un ZIP. La app no envía nada.
+- Seguimiento de cada reclamación: cuándo se envió, hasta cuándo pueden contestar, notas, justificantes, recordatorio si no contestan y cómo acabó. Las abiertas salen en el inicio.
+- Historial de fallos y reparaciones por producto. Las reparaciones se pueden añadir, corregir y borrar.
+- Valor total de lo que se tiene, por categoría y por producto.
 - Datos de prueba que se cargan y se borran aparte de los propios.
 
 ## Decisiones y por qué
@@ -86,6 +90,18 @@ Leer esto y el código antes de empezar cada fase. Actualizarlo al terminar.
 - **El flujo guarda la fecha con un commit cada mes.** Además de publicarla, evita que GitHub apague el horario, como hace tras 60 días sin actividad en repositorios públicos.
 - **La fecha va en un archivo aparte** (`public/vigilancia.json`), fuera de la instalación. Si no, cada mes la app pediría actualizarse.
 
+### Reclamaciones y reparaciones
+
+- **Cuenta el día en que apareció el fallo,** no el día en que se reclama (art. 120).
+- **Primero se ofrece devolver sin dar motivos,** si aún hay plazo, porque es lo que antes caduca. Después la garantía legal, y la de la tienda o la marca si añaden algo.
+- **Solo las reparaciones en garantía alargan el plazo legal** (art. 122). Antes contaban todas. Las guardadas antes de la versión 0.6 siguen contando como en garantía, para no mover ninguna fecha.
+- **Una fecha corregida que alarga la garantía no se llama legal,** porque no se sabe de dónde sale. La carta entonces no cita la ley.
+- **Pedir el dinero o una rebaja necesita un motivo** de los que admite la ley (art. 119). La reparación o el cambio van primero.
+- **La carta se guarda tal como se envió.** Mientras no se envía, se rehace sola si cambian los datos, salvo que se haya cambiado a mano.
+- **Si hay una nota después de enviarla, deja de avisar de que no contestan:** se entiende que ha habido respuesta.
+- **El nombre para firmar se queda en el dispositivo.** Dentro de la carta enviada sí va a Drive y a la copia.
+- **El formato de Drive y de la copia sube a 2.** Un dispositivo sin actualizar no toca esas compras y pide actualizar.
+
 ## Reglas legales
 
 Contrastadas el 23 dic 2026 con el texto consolidado del BOE (actualizado el 25 nov 2026), artículos 102 a 104, 120, 122 y el antiguo 123. Coinciden con el encargo.
@@ -95,7 +111,8 @@ Pendiente:
 - **Aprobar o no** la regla de 2 años para productos nuevos comprados antes de 2022 (`garantia-nuevo-2007`). Está en el archivo, pero no se aplica: esas compras salen sin fecha de garantía legal.
 - **Falta un caso:** si un vendedor va a tu casa sin que lo pidas, o te vende en una excursión, son 30 días para devolver y no 14 (art. 102.1). La app no lo distingue; se puede corregir la fecha a mano.
 - **Real Decreto-ley 44/2026,** en vigor el 25 ene 2027: en los artículos vigilados cambia el 92 y el 93, solo para servicios financieros, y añade el 106 bis. No cambia ningún plazo de la app. Ya está en el texto de referencia, así que no volverá a avisar.
-- **Para la fase 6:** durante el año siguiente a una reparación, la tienda responde si vuelve el mismo fallo (art. 122.3). Y desde el 25 ene 2027, por el Real Decreto-ley 44/2026, las webs deben ofrecer una función para desistir (art. 106 bis).
+- **Revisar los plazos que se usan al reclamar,** añadidos en la fase 6 y contrastados con el BOE el 24 dic 2026. No cambian ninguna regla anterior ni mueven ninguna fecha de la ficha. Se ven en Ajustes: 15 días para contestar (art. 21.3), 1 año si vuelve el mismo fallo tras repararlo (art. 122.3), 2 años en los que se presume que el defecto venía de origen, 1 en digital (art. 121), 5 años para reclamar (art. 124) y 14 días para devolver el dinero de una compra a distancia (art. 107). El artículo 21 se vigila también desde ahora.
+- **Desde el 25 ene 2027** las webs deben ofrecer una función para desistir (art. 106 bis, Real Decreto-ley 44/2026). La app aún no lo menciona; la carta seguirá valiendo.
 - **Cambio en camino.** La Directiva (UE) 2024/1799 añade 12 meses de garantía si se elige reparar. España debía incorporarla antes del 31 jul 2026 y, según la prensa consultada, no lo ha hecho. No se aplica. Ya se vigila cada mes.
 
 ## Errores conocidos y límites
@@ -114,11 +131,16 @@ Pendiente:
 - Todas las páginas de `alfree674.github.io` comparten el almacenamiento del navegador. No publicar ahí nada que no sea de confianza.
 - Las fotos HEIC solo se abren en navegadores que las admiten, como Safari. En los demás sale un aviso.
 - Probada en Chromium con tamaño de móvil y de ordenador. Falta probarla en un iPhone y un Android reales, sobre todo la cámara y abrir PDF con la app instalada.
-- La ficha no tiene aún el botón «Algo falla» del diseño: llega en la fase 6.
+- **Las cartas no las ha revisado un abogado.** Citan los artículos leídos en el BOE.
+- **Compartir texto y archivos sin probar en móviles reales.** Algunas apps cogen los archivos y pierden el texto; por eso está también «Copiar el texto».
+- El plazo de la tienda para contestar solo sale en la app, no en el calendario.
+- Entre particulares, la app menciona los defectos ocultos del Código Civil (arts. 1484 a 1490), pero no calcula ese plazo.
+- El valor total es lo que se pagó, no lo que valen las cosas ahora.
 
 ## Siguiente paso
 
 1. El dueño sigue [docs/google-cloud.md](docs/google-cloud.md) y se hace la comprobación del final con compras inventadas. Hasta entonces, no guardar tickets reales.
 2. Probar la lectura con varios tickets reales de tiendas distintas, sin guardarlos hasta que Drive funcione. Los que fallen, convertirlos en pruebas con datos cambiados.
 3. Probar en el móvil «Añadir al calendario» desde una ficha, con una compra de prueba.
-4. Fase 6: reclamaciones, reparaciones y extras.
+4. Preparar una reclamación con una compra de prueba, leer la carta y probar a compartirla en el móvil.
+5. No quedan fases del encargo. Lo que falta es probar con datos reales y corregir lo que salga.

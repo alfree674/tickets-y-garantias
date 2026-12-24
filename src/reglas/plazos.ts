@@ -131,12 +131,12 @@ export function plazoDevolucion(c: Compra, p: Producto, reglas = REGLAS): Plazo 
   return elegir(opciones, notas, discrepancias, p.correcciones.devolucion);
 }
 
-/** Suma el tiempo en reparación al plazo. Solo cuenta lo que empieza dentro de él. */
+/** Suma al plazo el tiempo en reparación. Solo cuentan las hechas en garantía (art. 122) y que empiezan dentro de él. */
 export function sumarReparaciones(fin: Fecha, reparaciones: Producto['reparaciones'], hoy: Fecha): { fecha: Fecha; dias: number } {
   let fecha = fin;
   let dias = 0;
   let cubierto: Fecha | null = null;
-  for (const r of [...reparaciones].sort((a, b) => a.desde.localeCompare(b.desde))) {
+  for (const r of reparaciones.filter((x) => x.enGarantia).sort((a, b) => a.desde.localeCompare(b.desde))) {
     if (r.desde > fecha) break;
     const desde: Fecha = cubierto && cubierto > r.desde ? cubierto : r.desde;
     const hasta = r.hasta ?? maxFecha(hoy, r.desde);
@@ -205,6 +205,9 @@ export function plazoGarantia(c: Compra, p: Producto, hoy: Fecha, reglas = REGLA
   }
   return elegir(opciones, notas, discrepancias, p.correcciones.garantia);
 }
+
+/** Está en reparación en garantía: el plazo legal no corre. */
+export const enPausa = (p: Producto) => !p.salida && p.reparaciones.some((r) => r.hasta === null && r.enGarantia);
 
 export type Estado = 'pronto' | 'plazo' | 'reparacion' | 'vencida' | 'sin' | 'devuelto' | 'vendido';
 

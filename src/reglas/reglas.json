@@ -11,7 +11,11 @@
       "vigenteDesde": "2022-01-01",
       "vigenteHasta": null,
       "norma": "Real Decreto Legislativo 1/2007, art. 120, según el Real Decreto-ley 7/2021",
-      "articulos": ["a120", "a121", "a122"],
+      "articulos": [
+        "a120",
+        "a121",
+        "a122"
+      ],
       "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
       "comprobadaEn": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
       "ultimaComprobacion": "2026-12-23",
@@ -28,7 +32,11 @@
       "vigenteDesde": "2022-01-01",
       "vigenteHasta": null,
       "norma": "Real Decreto Legislativo 1/2007, art. 120, según el Real Decreto-ley 7/2021",
-      "articulos": ["a120", "a121", "a122"],
+      "articulos": [
+        "a120",
+        "a121",
+        "a122"
+      ],
       "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
       "comprobadaEn": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
       "ultimaComprobacion": "2026-12-23",
@@ -44,7 +52,11 @@
       "vigenteDesde": "2022-01-01",
       "vigenteHasta": null,
       "norma": "Real Decreto Legislativo 1/2007, art. 120, según el Real Decreto-ley 7/2021",
-      "articulos": ["a120", "a121", "a122"],
+      "articulos": [
+        "a120",
+        "a121",
+        "a122"
+      ],
       "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
       "comprobadaEn": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
       "ultimaComprobacion": "2026-12-23",
@@ -60,7 +72,13 @@
       "vigenteDesde": "2014-06-13",
       "vigenteHasta": null,
       "norma": "Real Decreto Legislativo 1/2007, arts. 102 a 104, según la Ley 3/2014",
-      "articulos": ["a92", "a93", "a102", "a103", "a104"],
+      "articulos": [
+        "a92",
+        "a93",
+        "a102",
+        "a103",
+        "a104"
+      ],
       "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
       "comprobadaEn": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
       "ultimaComprobacion": "2026-12-23",
@@ -76,11 +94,112 @@
       "vigenteDesde": "2007-12-01",
       "vigenteHasta": "2021-12-31",
       "norma": "Real Decreto Legislativo 1/2007, art. 123, redacción anterior a 2022",
-      "articulos": ["a123"],
+      "articulos": [
+        "a123"
+      ],
       "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
       "comprobadaEn": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
       "ultimaComprobacion": "2026-12-23",
       "aprobada": false
+    }
+  ],
+  "notaReclamar": "Datos que solo se usan al preparar una reclamación. No mueven las fechas de devolución ni de garantía de ninguna compra.",
+  "reclamar": [
+    {
+      "id": "respuesta-2025",
+      "tipo": "respuesta",
+      "titulo": "Tiempo de la tienda para responder a una reclamación",
+      "cantidad": 15,
+      "unidad": "dias",
+      "cuentaDesde": "reclamación",
+      "vigenteDesde": "2025-12-28",
+      "vigenteHasta": null,
+      "norma": "Real Decreto Legislativo 1/2007, art. 21.3, según la Ley 10/2025",
+      "articulos": [
+        "a21"
+      ],
+      "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "ultimaComprobacion": "2026-12-24"
+    },
+    {
+      "id": "misma-averia-2022",
+      "tipo": "misma-averia",
+      "titulo": "Tras una reparación en garantía, la tienda responde si vuelve el mismo fallo",
+      "cantidad": 12,
+      "unidad": "meses",
+      "cuentaDesde": "devolución del producto reparado",
+      "vigenteDesde": "2022-01-01",
+      "vigenteHasta": null,
+      "norma": "Real Decreto Legislativo 1/2007, art. 122.3",
+      "articulos": [
+        "a122"
+      ],
+      "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "ultimaComprobacion": "2026-12-24"
+    },
+    {
+      "id": "presuncion-2022",
+      "tipo": "presuncion",
+      "titulo": "Tiempo en el que se presume que el defecto venía de origen",
+      "cantidad": 24,
+      "unidad": "meses",
+      "cuentaDesde": "entrega",
+      "vigenteDesde": "2022-01-01",
+      "vigenteHasta": null,
+      "norma": "Real Decreto Legislativo 1/2007, art. 121.1",
+      "articulos": [
+        "a121"
+      ],
+      "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "ultimaComprobacion": "2026-12-24"
+    },
+    {
+      "id": "presuncion-digital-2022",
+      "tipo": "presuncion-digital",
+      "titulo": "Lo mismo, en contenidos y servicios digitales",
+      "cantidad": 12,
+      "unidad": "meses",
+      "cuentaDesde": "entrega",
+      "vigenteDesde": "2022-01-01",
+      "vigenteHasta": null,
+      "norma": "Real Decreto Legislativo 1/2007, art. 121.1",
+      "articulos": [
+        "a121"
+      ],
+      "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "ultimaComprobacion": "2026-12-24"
+    },
+    {
+      "id": "prescripcion-2022",
+      "tipo": "prescripcion",
+      "titulo": "Tiempo para reclamar un fallo que apareció en garantía",
+      "cantidad": 60,
+      "unidad": "meses",
+      "cuentaDesde": "aparición del fallo",
+      "vigenteDesde": "2022-01-01",
+      "vigenteHasta": null,
+      "norma": "Real Decreto Legislativo 1/2007, art. 124",
+      "articulos": [
+        "a124"
+      ],
+      "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "ultimaComprobacion": "2026-12-24"
+    },
+    {
+      "id": "reembolso-desistir-2014",
+      "tipo": "reembolso",
+      "titulo": "Tiempo de la tienda para devolver el dinero de una compra a distancia",
+      "cantidad": 14,
+      "unidad": "dias",
+      "cuentaDesde": "aviso de devolución",
+      "vigenteDesde": "2014-06-13",
+      "vigenteHasta": null,
+      "norma": "Real Decreto Legislativo 1/2007, art. 107.1",
+      "articulos": [
+        "a107"
+      ],
+      "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555",
+      "ultimaComprobacion": "2026-12-24"
     }
   ]
 }

@@ -18,6 +18,14 @@ export interface Almacen {
   borrarPrueba(): Promise<number>;
   borrador(): Promise<Borrador | undefined>;
   guardarBorrador(b: Borrador | null): Promise<void>;
+  /** Nombre y contacto para firmar las cartas. Solo están en este dispositivo. */
+  remitente(): Promise<Remitente>;
+  guardarRemitente(r: Remitente): Promise<void>;
+}
+
+export interface Remitente {
+  nombre: string;
+  contacto: string;
 }
 
 /** Compra nueva a medio escribir, por si el móvil cierra la app al abrir la cámara. */

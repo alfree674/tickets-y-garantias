@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { cargarDemo } from '../datos/demo';
 import { maxFecha, textoFecha } from '../reglas/fechas';
 import { cantidadTexto, REGLAS } from '../reglas/plazos';
+import { REGLAS_RECLAMAR } from '../reglas/reclamar';
 import { AvisoLey } from './AvisoLey';
 import { CalendarioAjustes } from './Calendario';
 import { useApp, volver } from './contexto';
@@ -41,6 +42,16 @@ export function Ajustes() {
                   Compras {r.vigenteHasta ? `del ${textoFecha(r.vigenteDesde)} al ${textoFecha(r.vigenteHasta)}` : `desde el ${textoFecha(r.vigenteDesde)}`}. <a href={r.fuente} target="_blank" rel="noreferrer">{r.norma}</a>
                 </span>
               </div>
+            </li>
+          ))}
+        </ul>
+        <h3>Al reclamar</h3>
+        <p>Solo se usan al preparar una reclamación. No cambian las fechas de tus compras.</p>
+        <ul class="reglas">
+          {REGLAS_RECLAMAR.map((r) => (
+            <li key={r.id}>
+              <b>{cantidadTexto(r.cantidad, r.unidad)}</b>
+              <div>{r.titulo}<span class="gris">Cuenta desde: {r.cuentaDesde}. <a href={r.fuente} target="_blank" rel="noreferrer">{r.norma}</a></span></div>
             </li>
           ))}
         </ul>

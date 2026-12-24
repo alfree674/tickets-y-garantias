@@ -1,6 +1,6 @@
 # Archivo de compras y garantías
 
-App web para guardar compras con la foto del ticket. Dice hasta cuándo se puede devolver cada cosa y hasta cuándo tiene garantía, y guarda también la garantía y las instrucciones de montaje y de uso.
+App web para guardar compras con la foto del ticket. Dice hasta cuándo se puede devolver cada cosa y hasta cuándo tiene garantía, y guarda también la garantía y las instrucciones de montaje y de uso. Si algo falla, dice si está cubierto y prepara la carta para reclamar.
 
 **Abrirla:** https://alfree674.github.io/tickets-y-garantias/
 
@@ -22,7 +22,7 @@ Hace falta [Node.js](https://nodejs.org) 22.18 o posterior.
 ```bash
 npm install
 npm run dev        # abre la app en el ordenador y se actualiza al guardar
-npm test           # pruebas de fechas, reglas, guardado, Drive, lectura, calendario y vigilancia
+npm test           # pruebas de fechas, reglas, guardado, Drive, lectura, reclamaciones, calendario y vigilancia
 npm run build      # comprueba los tipos y prepara la versión final en dist/
 npm run ley        # compara la ley del BOE con el último texto revisado, sin guardar nada
 npm run recorrido  # recorre la app compilada en un navegador (antes: npx playwright install chromium)
@@ -37,6 +37,7 @@ Al subir cambios a `main`, GitHub Actions pasa las pruebas y publica la app. Si 
 | `src/reglas/` | Los plazos legales (`reglas.json`) y los cálculos de fechas. No depende de nada más. |
 | `src/datos/` | Qué es una compra (`modelo.ts`), cómo se guarda y cómo se comprimen las fotos. |
 | `src/lectura/` | Leer tickets: preparar la foto (`imagen.ts`), reconocer el texto (`ocr.ts`, `pdf.ts`), entenderlo (`interpretar.ts`) y pasarlo a la compra (`aplicar.ts`). |
+| `src/reclamar/` | Las plantillas de las cartas (`carta.ts`). Qué cubre un fallo se decide en `src/reglas/reclamar.ts`. |
 | `src/datos/drive/` | Google Drive: entrar (`google.ts`), llamadas a la API (`api.ts`), una pasada de sincronización (`sincronizar.ts`) y cuándo hacerla (`nube.ts`). |
 | `src/configuracion.json` | El identificador de cliente de Google. Es público, no es una clave. |
 | `src/interfaz/` | Las pantallas y los estilos. |
@@ -61,6 +62,14 @@ Se hace en el dispositivo con [Tesseract.js](https://github.com/naptha/tesseract
 - **No reconoce una tienda:** añádela a `src/lectura/tiendas.json`. Las tiendas donde ya hay compras se reconocen solas.
 - **Entiende mal un formato:** en la app, «Ver todo el texto» enseña lo que se ha leído. Copia esos renglones a una prueba en `pruebas/lectura.test.ts`, cambiando los datos personales, y ajusta `src/lectura/interpretar.ts` hasta que pase.
 
+### Reclamaciones
+
+Cada fallo es una «incidencia» de su producto: qué pasa, con qué derecho se reclama, la carta enviada, las notas y las fotos. Las reparaciones van aparte, porque alargan la garantía aunque no haya reclamación.
+
+- **Cambiar una carta:** edita `src/reclamar/carta.ts`. Solo deben citar la ley las que reclaman con ella; una prueba lo comprueba.
+- **Cambiar qué cubre un fallo:** edita `src/reglas/reclamar.ts` y añade un caso en `pruebas/reclamar.test.ts`.
+- La app no envía nada. Prepara el texto y los archivos, y los envía el usuario.
+
 ### Copia completa
 
 En Ajustes se descarga un ZIP con `datos.json` y la carpeta `archivos`. Se puede importar en otro dispositivo o cuenta, y abrir sin la app.
@@ -68,6 +77,8 @@ En Ajustes se descarga un ZIP con `datos.json` y la carpeta `archivos`. Se puede
 ### Reglas legales
 
 Están en `src/reglas/reglas.json`. Cada una lleva el plazo, la norma, la fuente oficial, desde y hasta qué fecha de compra se aplica, la última comprobación y si está aprobada. Una regla con `"aprobada": false` se ve en Ajustes, pero no se aplica.
+
+La lista `reclamar` del mismo archivo tiene los plazos que solo se usan en las reclamaciones, como los 15 días de la tienda para contestar. No mueven la fecha de devolución ni la de garantía de ninguna compra.
 
 Si cambia la ley:
 
@@ -79,7 +90,7 @@ Si cambia la ley:
 
 ### Vigilancia de la ley
 
-GitHub Actions ejecuta `.github/workflows/vigilar-ley.yml` el día 3 de cada mes. Descarga del BOE los artículos sobre devoluciones a distancia y garantías, y los compara con `vigilancia/referencia.json`. También mira si la ley se ha derogado y si España ha incorporado la Directiva (UE) 2024/1799. **Nunca cambia una regla.**
+GitHub Actions ejecuta `.github/workflows/vigilar-ley.yml` el día 3 de cada mes. Descarga del BOE los artículos sobre devoluciones a distancia, garantías y respuesta a reclamaciones, y los compara con `vigilancia/referencia.json`. También mira si la ley se ha derogado y si España ha incorporado la Directiva (UE) 2024/1799. **Nunca cambia una regla.**
 
 - **Si no hay cambios,** apunta la fecha en `public/vigilancia.json` y la app la enseña en Ajustes.
 - **Si hay cambios,** abre una incidencia a tu nombre con lo que ha cambiado, y la app avisa. GitHub te manda un correo si tienes activados los avisos por correo en [tus notificaciones](https://github.com/settings/notifications).
@@ -94,10 +105,10 @@ Para dar un cambio por revisado: en GitHub, **Actions > Vigilar la ley > Run wor
 
 ### Cambiar lo que se guarda
 
-Los datos de quien ya usa la app tienen que sobrevivir a cada actualización. Si añades un campo a una compra, añádelo también en `src/datos/leer.ts`, que lee lo que llega de Drive y de las copias y rellena lo que falte, y sube `FORMATO` en `src/datos/drive/sobre.ts` para que una app sin actualizar no lo pierda. Si cambias los almacenes del navegador, sube `VERSION` en `src/datos/almacen-local.ts`. No borres nunca almacenes ni compras en ese paso.
+Los datos de quien ya usa la app tienen que sobrevivir a cada actualización. Si añades un campo a una compra, añádelo también en `src/datos/leer.ts`, que lee lo que llega de Drive y de las copias y rellena lo que falte, y sube `FORMATO` en `src/datos/drive/sobre.ts` y en `src/datos/copia.ts` para que una app sin actualizar no lo pierda. Si cambias los almacenes del navegador, sube `VERSION` en `src/datos/almacen-local.ts` y completa ahí lo que ya estaba guardado. No borres nunca almacenes ni compras en ese paso.
 
 ## Privacidad
 
-En este repositorio no hay ni debe haber compras, fotos, datos personales ni claves. La app no tiene servidor: solo habla con el Google Drive de quien la usa, con el permiso `drive.file`, que no deja ver el resto de su Drive. Al guardar una foto se elimina la ubicación que añade el móvil. Los PDF se guardan sin cambios.
+En este repositorio no hay ni debe haber compras, fotos, datos personales ni claves. La app no tiene servidor: solo habla con el Google Drive de quien la usa, con el permiso `drive.file`, que no deja ver el resto de su Drive. Al guardar una foto se elimina la ubicación que añade el móvil. Los PDF se guardan sin cambios. El nombre y el contacto para firmar las cartas se recuerdan solo en el dispositivo, pero la carta enviada se guarda con la compra y va a Drive y a la copia.
 
 Los plazos son orientativos y no son asesoramiento legal.

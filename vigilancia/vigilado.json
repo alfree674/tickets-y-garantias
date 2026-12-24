@@ -2,6 +2,7 @@
   "nota": "Qué se vigila. Cada tramo empieza en un artículo (incluido) y acaba en otro apartado (sin incluir), con los identificadores del BOE. Así también se ven los artículos nuevos que aparezcan en medio.",
   "norma": "BOE-A-2007-20555",
   "tramos": [
+    { "desde": "a21", "hasta": "a22", "que": "Tiempo para responder a una reclamación" },
     { "desde": "a92", "hasta": "a94", "que": "A qué compras a distancia se aplica" },
     { "desde": "a102", "hasta": "ci-25", "que": "Derecho a devolver compras a distancia" },
     { "desde": "a114", "hasta": "ltercero", "que": "Garantía de productos y contenidos digitales" }

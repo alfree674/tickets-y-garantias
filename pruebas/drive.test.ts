@@ -5,7 +5,7 @@ import type { AlmacenLocal } from '../src/datos/almacen';
 import { abrirAlmacenLocal } from '../src/datos/almacen-local';
 import { abrirDrive, ErrorDrive, SesionCaducada, SinConexion } from '../src/datos/drive/api';
 import { sincronizar } from '../src/datos/drive/sincronizar';
-import { nuevoId, type Archivo, type Compra } from '../src/datos/modelo';
+import { incidenciaVacia, nuevoId, type Archivo, type Compra } from '../src/datos/modelo';
 import { driveFalso } from './drive-falso';
 import { compra } from './fabrica';
 
@@ -55,6 +55,15 @@ describe('subir a Drive', () => {
     expect(await movil.a.archivo(f.id)).toBeUndefined();
     expect(await movil.a.mini(f.id)).toEqual({ tipo: 'image/jpeg', url: MINI });
     expect((await movil.estado(c.id))!.pendiente).toBe(false);
+  });
+  it('sube también las reclamaciones con sus fotos, y llegan al otro dispositivo', async () => {
+    const f = archivo();
+    const i = { ...incidenciaVacia('2026-12-16'), problema: 'No enciende', archivos: [f.id] };
+    const c = await movil.a.guardar(compra({}, { nombre: 'Radio', incidencias: [i] }), [f]);
+    await movil.sinc();
+    await ordenador.sinc();
+    expect(g.de('archivo')[0].name).toBe('2026-12-15 Tienda, Radio, reclamación 2026-12-16.jpg');
+    expect((await ordenador.una(c.id)).productos[0].incidencias).toEqual([i]);
   });
   it('no toca las fotos del dispositivo si falla la subida', async () => {
     const f = archivo();

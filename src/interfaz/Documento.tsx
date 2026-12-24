@@ -25,15 +25,16 @@ function Pagina({ id, n, total, quitar }: { id: string; n: number; total: number
   );
 }
 
-export function Documento({ compra: c, producto: p, tipo }: { compra: Compra; producto: Producto; tipo: TipoDoc }) {
+export function Documento({ compra: c, producto: p, tipo, incidencia }: { compra: Compra; producto: Producto; tipo: TipoDoc | 'fallo'; incidencia?: string }) {
   const { guardar } = useApp();
   const [quitar, setQuitar] = useState<string | null>(null);
-  const ids = archivosDe(c, p, tipo);
-  const { nombre } = DOCS.find((d) => d.tipo === tipo)!;
+  const listaDe = (y: Compra, x: Producto) => (tipo === 'fallo' ? x.incidencias.find((i) => i.id === incidencia)!.archivos : archivosDe(y, x, tipo));
+  const ids = listaDe(c, p);
+  const nombre = DOCS.find((d) => d.tipo === tipo)?.nombre ?? 'Fotos del fallo';
   useEffect(() => { document.title = `${nombre} de ${p.nombre}, Archivo`; }, []);
   const conLista = (f: (ids: string[]) => void) => {
     const copia = structuredClone(c);
-    f(archivosDe(copia, copia.productos.find((x) => x.id === p.id)!, tipo));
+    f(listaDe(copia, copia.productos.find((x) => x.id === p.id)!));
     return copia;
   };
   return (

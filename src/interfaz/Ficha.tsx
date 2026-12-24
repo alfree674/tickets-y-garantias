@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
-import { archivosDe, DOCS, type Archivo, type Compra, type Producto, type TipoDoc } from '../datos/modelo';
+import { archivosDe, DOCS, reparacionVacia, type Archivo, type Compra, type Producto, type TipoDoc } from '../datos/modelo';
 import { escribirPrecio } from '../datos/texto';
 import { esFecha, textoFecha, type Fecha } from '../reglas/fechas';
-import { REGLAS, situacion, type Origen, type Plazo } from '../reglas/plazos';
+import { enPausa, REGLAS, situacion, type Origen, type Plazo } from '../reglas/plazos';
 import { AlCalendario } from './Calendario';
 import { useApp, volver } from './contexto';
+import { Historial } from './Historial';
 import { cuantos, Dialogo, Elegir, etiqueta, Flecha, Foto, Hoja, Mas } from './piezas';
 
 const ORIGEN: Record<Origen, string> = { legal: 'Ley', tienda: 'Tienda', comercial: 'Garantía comercial', corregida: 'Corregida' };
@@ -65,13 +66,13 @@ export function Ficha({ compra: c, producto: p }: { compra: Compra; producto: Pr
   const meter = (tipo: TipoDoc) => async (a: Archivo[]) => {
     await cambiar((x, y) => { archivosDe(y, x, tipo).push(...a.map((z) => z.id)); }, a);
   };
+  const pendiente = p.incidencias.find((i) => !i.cerrada);
   const otros = c.productos.filter((x) => x.id !== p.id);
   const datos: [string, string][] = [
     ['Categoría', p.categoria],
     ['Número de serie', p.serie],
     ['Notas', p.notas],
     ['Condiciones de la tienda', c.condiciones.texto && `${c.condiciones.texto}${c.condiciones.consultadas ? ` (copiadas el ${textoFecha(c.condiciones.consultadas)})` : ''}`],
-    ['Reparaciones', p.reparaciones.map((r) => `${textoFecha(r.desde)} a ${r.hasta ? textoFecha(r.hasta) : 'hoy'}`).join(', ')],
   ];
 
   return (
@@ -88,7 +89,7 @@ export function Ficha({ compra: c, producto: p }: { compra: Compra; producto: Pr
           <span class="gris">{textoFecha(c.fecha)}, {c.canal === 'online' ? 'online' : 'en persona'}{p.estado === 'segunda' ? ', segunda mano' : ''}{c.vendedor === 'particular' ? ', a un particular' : ''}{c.prueba ? ', dato de prueba' : ''}</span>
         </p>
         <FilaPlazo key={`d${c.rev}`} titulo="Devolución" plazo={s.devolucion} hoy={hoy} corregir={(f) => cambiar((x) => { x.correcciones.devolucion = f; })} />
-        <FilaPlazo key={`g${c.rev}`} titulo="Garantía" plazo={s.garantia} hoy={hoy} pausa={s.estado === 'reparacion'} corregir={(f) => cambiar((x) => { x.correcciones.garantia = f; })} />
+        <FilaPlazo key={`g${c.rev}`} titulo="Garantía" plazo={s.garantia} hoy={hoy} pausa={enPausa(p)} corregir={(f) => cambiar((x) => { x.correcciones.garantia = f; })} />
         <AlCalendario compra={c} producto={p} />
 
         <ul class="docs">
@@ -123,10 +124,14 @@ export function Ficha({ compra: c, producto: p }: { compra: Compra; producto: Pr
             </div>
           )}
         </dl>
+        <Historial compra={c} producto={p} aplicar={cambiar} />
       </div>
       <div class="barra">
-        <a class="boton lleno-azul" href={`#/editar/${c.id}`}>Editar</a>
-        <button type="button" class="boton" onClick={() => setCambiando(true)}>Cambiar estado</button>
+        {!p.salida && (pendiente
+          ? <a class="boton lleno-azul" href={`#/fallo/${c.id}/${p.id}/${pendiente.id}`}>Reclamación</a>
+          : <a class="boton lleno-azul" href={`#/fallo/${c.id}/${p.id}`}>Algo falla</a>)}
+        <a class="boton" href={`#/editar/${c.id}`}>Editar</a>
+        <button type="button" class="boton" aria-label="Cambiar estado" onClick={() => setCambiando(true)}>Estado</button>
       </div>
       {cambiando && <CambiarEstado compra={c} producto={p} cerrar={() => setCambiando(false)} aplicar={cambiar} />}
     </main>
@@ -157,7 +162,7 @@ function CambiarEstado(x: { compra: Compra; producto: Producto; cerrar(): void; 
           {abierta ? (
             <button type="button" class="boton" disabled={!vale} onClick={() => hacer((p) => { p.reparaciones.find((r) => r.hasta === null)!.hasta = fecha; })}>Ya está reparado</button>
           ) : (
-            <button type="button" class="boton" disabled={!vale} onClick={() => hacer((p) => { p.reparaciones.push({ desde: fecha, hasta: null }); })}>Está en reparación</button>
+            <button type="button" class="boton" disabled={!vale} onClick={() => hacer((p) => { p.reparaciones.push({ ...reparacionVacia(fecha), incidencia: p.incidencias.find((i) => !i.cerrada)?.id ?? null }); })}>Está en reparación</button>
           )}
           <button type="button" class="boton" disabled={!vale} onClick={() => hacer((p) => { p.salida = { tipo: 'devuelto', fecha }; })}>Lo he devuelto</button>
           <button type="button" class="boton" disabled={!vale} onClick={() => hacer((p) => { p.salida = { tipo: 'vendido', fecha }; })}>Lo he vendido</button>

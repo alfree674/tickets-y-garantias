@@ -6,7 +6,8 @@ import { idsDeArchivos, type Archivo, type Compra } from './modelo';
 
 configure({ useWebWorkers: false });
 
-const FORMATO = 1;
+/** 2: incidencias y datos de las reparaciones (0.6). */
+const FORMATO = 2;
 interface Ficha { id: string; nombre: string; tipo: string; creado: string; ruta: string }
 
 export class CopiaNoValida extends Error {}

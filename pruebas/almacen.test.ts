@@ -4,7 +4,8 @@ import { abrirAlmacenLocal } from '../src/datos/almacen-local';
 import type { Almacen } from '../src/datos/almacen';
 import { nuevoId, type Archivo } from '../src/datos/modelo';
 import { medidas } from '../src/datos/imagenes';
-import { compra } from './fabrica';
+import { openDB } from 'idb';
+import { compra, producto } from './fabrica';
 
 const archivo = (): Archivo => ({ id: nuevoId(), nombre: 'a.jpg', tipo: 'image/jpeg', bytes: new Uint8Array([1, 2, 3]).buffer, creado: '' });
 let a: Almacen;
@@ -15,6 +16,27 @@ beforeEach(() => {
 });
 
 describe('guardado en el dispositivo', () => {
+  it('al actualizar conserva las compras de la versión anterior y les pone lo que falta', async () => {
+    const { incidencias: _i, ...viejo } = producto({ nombre: 'Horno', reparaciones: [{ desde: '2026-01-02', hasta: null }] as never });
+    const c = { ...compra(), rev: 3, productos: [viejo] };
+    const vieja = await openDB(nombre, 2, {
+      upgrade(d) {
+        for (const n of ['compras', 'archivos', 'sinc']) d.createObjectStore(n, { keyPath: 'id' });
+        d.createObjectStore('remotos', { keyPath: 'id' }).createIndex('compra', 'compra');
+        for (const n of ['varios', 'basura']) d.createObjectStore(n);
+      },
+    });
+    const f = archivo();
+    await vieja.put('compras', c);
+    await vieja.put('archivos', f);
+    await vieja.put('varios', { compra: c, archivos: [] }, 'borrador');
+    vieja.close();
+    const [d] = await a.compras();
+    expect(d).toMatchObject({ id: c.id, rev: 3, productos: [{ nombre: 'Horno', incidencias: [], reparaciones: [{ desde: '2026-01-02', hasta: null, enGarantia: true }] }] });
+    expect((await a.borrador())!.compra.productos[0].incidencias).toEqual([]);
+    expect(await a.archivo(f.id)).toBeDefined();
+    expect((await a.guardar(d)).rev).toBe(4);
+  });
   it('guarda la compra con sus fotos y sigue ahí al volver a abrir', async () => {
     const f = archivo();
     await a.guardar(compra({ ticket: [f.id] }), [f]);

@@ -65,6 +65,14 @@ export function maxFecha(...fs: Fecha[]): Fecha {
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
+const MESES_ENTEROS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** "15 de diciembre de 2026", para las cartas. */
+export function fechaLarga(f: Fecha): string {
+  const [a, m, d] = f.split('-').map(Number);
+  return `${d} de ${MESES_ENTEROS[m - 1]} de ${a}`;
+}
+
 export function textoFecha(f: Fecha): string {
   const [a, m, d] = f.split('-').map(Number);
   return `${d} ${MESES[m - 1]} ${a}`;

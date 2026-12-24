@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { enlaceGoogle, hacerIcs, vencimientos } from '../src/datos/calendario';
+import { reparacionVacia } from '../src/datos/modelo';
 import { compra } from './fabrica';
 
 const HOY = '2026-12-23';
@@ -25,7 +26,7 @@ describe('vencimientos', () => {
     expect(vencimientos([online({}, { correcciones: { devolucion: '2026-12-26', garantia: null } })], HOY)[0].fecha).toBe('2026-12-26');
   });
   it('avisa de que la garantía está en pausa', () => {
-    const [, g] = vencimientos([online({}, { reparaciones: [{ desde: '2026-12-20', hasta: null }] })], HOY);
+    const [, g] = vencimientos([online({}, { reparaciones: [reparacionVacia('2026-12-20')] })], HOY);
     expect(g.detalle).toContain('la fecha se alargará');
   });
   it('se puede pedir un solo producto', () => {
